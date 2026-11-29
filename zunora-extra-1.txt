@@ -1,0 +1,1329 @@
+/* Speech reliability shim: Android Chrome loads voices late, pauses the speech
+   engine after idle, and some phones have no English voice installed. Wrap
+   speak() so a tap on Listen always lands, or tells the user why it cannot. */
+(function () {
+  if (!('speechSynthesis' in window)) return;
+  var synth = window.speechSynthesis;
+  var proto = Object.getPrototypeOf(synth) || {};
+  var own = Object.prototype.hasOwnProperty.call(synth, 'speak');
+  var orig = (own ? synth.speak : proto.speak) || synth.speak;
+  if (typeof orig !== 'function' || synth.__zSpeechFixed) return;
+  var voices = [];
+  function loadVoices() { try { voices = synth.getVoices() || []; } catch (e) { voices = []; } return voices; }
+  loadVoices();
+  try {
+    if (synth.addEventListener) synth.addEventListener('voiceschanged', loadVoices);
+    else synth.onvoiceschanged = loadVoices;
+  } catch (e) {}
+  function pickVoice(u) {
+    loadVoices();
+    if (!voices.length) return null;
+    var want = ((u && u.lang) || 'en-US').toLowerCase().replace('_', '-');
+    var pref = want.split('-')[0], best = null, v, vl, i;
+    for (i = 0; i < voices.length; i++) {
+      v = voices[i]; vl = (v.lang || '').toLowerCase().replace('_', '-');
+      if (vl === want) return v;
+      if (!best && vl.indexOf(pref) === 0) best = v;
+    }
+    return best;
+  }
+  var toastAt = 0;
+  function toastNoVoice() {
+    var now = Date.now();
+    if (now - toastAt < 10000) return;
+    toastAt = now;
+    var t = document.createElement('div');
+    t.style.cssText = 'position:fixed;left:14px;right:14px;bottom:74px;z-index:2147483000;background:#0B1512;color:#EAF7EF;border:1px solid rgba(74,222,128,.4);border-radius:16px;padding:13px 15px;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;font-size:13px;line-height:1.6;box-shadow:0 12px 32px rgba(0,0,0,.5)';
+    t.innerHTML = '<div style="font-weight:800;margin-bottom:3px">English voice is not available on this device.</div>'
+      + '<div style="color:#A7C4B4">Turn on English speech in your phone or Chrome text-to-speech settings, then try again.</div>'
+      + '<div dir="rtl" style="color:#A7C4B4;margin-top:6px">صوت الإنجليزية غير متاح على هذا الجهاز. فعّل أصوات الإنجليزية من إعدادات تحويل النص إلى كلام في الهاتف أو في كروم، ثم حاول مرة أخرى.</div>';
+    document.body.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 6000);
+  }
+  function deliver(u, fromRetry) {
+    try { synth.resume(); } catch (e) {}
+    var v = null;
+    try {
+      v = pickVoice(u);
+      if (v && u && !u.voice) u.voice = v;
+    } catch (e) {}
+    if (fromRetry && !v) toastNoVoice();
+    else if (!fromRetry && voices.length && !v) toastNoVoice();
+    try { orig.call(synth, u); } catch (e) {}
+  }
+  function patched(u) {
+    loadVoices();
+    if (voices.length) { deliver(u, false); return; }
+    /* Voices not ready yet: hold the utterance and retry briefly, then
+       deliver anyway so the tap is never dropped. */
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      loadVoices();
+      if (voices.length || tries > 7) {
+        clearInterval(timer);
+        deliver(u, true);
+      }
+    }, 250);
+  }
+  try { proto.speak = patched; } catch (e) {}
+  try { if (own || Object.getPrototypeOf(synth).speak !== patched) synth.speak = patched; } catch (e) {}
+  synth.__zSpeechFixed = true;
+})();
+
+;
+(function(){
+  try{ if(localStorage.getItem('zunora-preview-welcome')==='1') return; }catch(e){}
+  function mount(){
+    if(document.getElementById('pw-sheet')) return;
+    var wrap=document.createElement('div'); wrap.id='pw-sheet';
+    wrap.style.cssText='position:fixed;inset:0;z-index:2147483600;background:rgba(3,8,6,.84);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif';
+    var card=document.createElement('div');
+    card.style.cssText='width:100%;max-width:360px;background:#0B1512;border:1px solid rgba(74,222,128,.35);border-radius:20px;padding:20px;color:#EAF7EF;box-shadow:0 20px 60px rgba(0,0,0,.55)';
+    card.innerHTML='<div style="font-size:20px;font-weight:800;margin-bottom:8px">Welcome to Zunora English</div>'
+      +'<div style="font-size:13.5px;line-height:1.65;color:#A7C4B4;margin-bottom:14px">Continue as a guest and start learning right away. Free, and logging out never deletes anything.</div>'
+      +'<div style="font-size:12px;line-height:1.6;color:#7FA793;border:1px solid rgba(74,222,128,.25);border-radius:12px;padding:10px;margin-bottom:16px">Preview build: no server, so online sign-in (email or Google) is not available here. Guest or local profile only, and everything stays in this browser.</div>'
+      +'<button id="pw-guest" style="width:100%;padding:14px;border:0;border-radius:14px;background:#22C55E;color:#04140B;font-weight:800;font-size:15px;margin-bottom:10px">Continue as guest</button>'
+      +'<button id="pw-profile" style="width:100%;padding:13px;border:1px solid rgba(74,222,128,.45);border-radius:14px;background:transparent;color:#EAF7EF;font-weight:700;font-size:14px;margin-bottom:6px">Use a local profile</button>'
+      +'<div id="pw-notnow" style="text-align:center;font-size:13px;color:#8FB3A2;padding:8px;cursor:pointer">Not now</div>';
+    wrap.appendChild(card); document.body.appendChild(wrap);
+    function close(dest){ try{ localStorage.setItem('zunora-preview-welcome','1'); }catch(e){} wrap.remove(); if(dest==='profile'){ location.hash='#/profile'; } }
+    document.getElementById('pw-guest').onclick=function(){ close('guest'); };
+    document.getElementById('pw-profile').onclick=function(){ close('profile'); };
+    document.getElementById('pw-notnow').onclick=function(){ close('guest'); };
+  }
+  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',function(){ setTimeout(mount,500); }); } else { setTimeout(mount,500); }
+})();
+
+;
+(function () {
+  var KEY = 'zunora-practice-mistakes';
+  var BG = '#050B08', CARD = '#0B1512', LINE = 'rgba(74,222,128,.28)', TXT = '#EAF7EF', DIM = '#A7C4B4', GREEN = '#22C55E', RED = '#F87171', GOLD = '#FDE047';
+  var TOPICS = [
+    { id: 'tobe', level: 'A1', title: 'Verb to be: am / is / are', ar: 'فعل be: am / is / are', qs: [
+      { q: 'She ___ a doctor.', o: ['is', 'are', 'am', 'be'], c: 0, why: 'She is third person singular, so we use is.' },
+      { q: 'They ___ from Egypt.', o: ['is', 'are', 'am', 'be'], c: 1, why: 'They is plural, so we use are.' },
+      { q: 'I ___ tired today.', o: ['is', 'are', 'am', 'be'], c: 2, why: 'With I we always use am.' },
+      { q: '___ you ready?', o: ['Is', 'Are', 'Am', 'Be'], c: 1, why: 'With you we use are, and the question puts it first.' }
+    ] },
+    { id: 'present', level: 'A1', title: 'Present simple', ar: 'المضارع البسيط', qs: [
+      { q: 'He ___ to work by bus.', o: ['go', 'goes', 'going', 'goed'], c: 1, why: 'He, she and it take -es in the present simple: he goes.' },
+      { q: 'We ___ coffee every morning.', o: ['drinks', 'drink', 'drinking', 'drank'], c: 1, why: 'We is plural, so the verb stays plain: we drink.' },
+      { q: '___ she like tea?', o: ['Do', 'Does', 'Is', 'Has'], c: 1, why: 'Questions with she use does plus the plain verb.' },
+      { q: 'They ___ not live here.', o: ['does', 'do', 'is', 'are'], c: 1, why: 'The negative with they is do not.' }
+    ] },
+    { id: 'articles', level: 'A1', title: 'Articles: a / an / the', ar: 'أدوات التعريف والتنكير', qs: [
+      { q: 'I need ___ umbrella.', o: ['a', 'an', 'the', 'no article'], c: 1, why: 'Umbrella starts with a vowel sound, so we use an.' },
+      { q: 'She is ___ engineer.', o: ['a', 'an', 'the', 'no article'], c: 1, why: 'Engineer starts with a vowel sound: an engineer.' },
+      { q: '___ sun is very hot today.', o: ['A', 'An', 'The', 'No article'], c: 2, why: 'There is only one sun, so we use the.' },
+      { q: 'We have ___ dog and a cat.', o: ['a', 'an', 'the', 'no article'], c: 0, why: 'Dog starts with a consonant sound: a dog.' }
+    ] },
+    { id: 'past', level: 'A2', title: 'Past simple', ar: 'الماضي البسيط', qs: [
+      { q: 'Yesterday I ___ to the market.', o: ['go', 'went', 'gone', 'going'], c: 1, why: 'Go is irregular: go, went, gone. Past simple is went.' },
+      { q: 'They ___ the film last night.', o: ['watch', 'watches', 'watched', 'watching'], c: 2, why: 'Regular verbs add -ed for the past: watched.' },
+      { q: '___ you see him?', o: ['Do', 'Did', 'Was', 'Have'], c: 1, why: 'Past questions use did plus the plain verb.' },
+      { q: 'She ___ not call me.', o: ['does', 'do', 'did', 'was'], c: 2, why: 'The past negative is did not.' }
+    ] },
+    { id: 'cont', level: 'A2', title: 'Present continuous', ar: 'المضارع المستمر', qs: [
+      { q: 'Look! It ___ outside.', o: ['rains', 'is raining', 'rained', 'rain'], c: 1, why: 'Something happening now takes am, is or are plus -ing.' },
+      { q: 'They ___ football now.', o: ['play', 'are playing', 'played', 'plays'], c: 1, why: 'Now means the action is in progress: are playing.' },
+      { q: 'I ___ for my sister.', o: ['wait', 'am waiting', 'waited', 'waits'], c: 1, why: 'With I we use am plus -ing.' },
+      { q: '___ you listening?', o: ['Do', 'Are', 'Is', 'Did'], c: 1, why: 'With you the continuous question uses are.' }
+    ] },
+    { id: 'comp', level: 'A2', title: 'Comparatives and superlatives', ar: 'المقارنة والتفضيل', qs: [
+      { q: 'Cairo is ___ than Alexandria.', o: ['big', 'bigger', 'biggest', 'more big'], c: 1, why: 'Short adjectives double the last letter and add -er: bigger.' },
+      { q: 'This book is ___ than that one.', o: ['interesting', 'more interesting', 'most interesting', 'interestinger'], c: 1, why: 'Long adjectives use more: more interesting.' },
+      { q: 'My phone is ___ than yours.', o: ['good', 'better', 'best', 'more good'], c: 1, why: 'Good is irregular: good, better, best.' },
+      { q: 'Today is ___ than yesterday.', o: ['hot', 'hotter', 'hottest', 'more hot'], c: 1, why: 'Hot doubles the t and adds -er: hotter.' }
+    ] }
+  ];
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+  function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, 60))); } catch (e) {} }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var root = null, state = null;
+  function el(tag, css, html) { var d = document.createElement(tag); if (css) d.style.cssText = css; if (html != null) d.innerHTML = html; return d; }
+  function close() { if (root && root.parentNode) root.parentNode.removeChild(root); root = null; state = null; }
+  function shell(title, bodyHtml) {
+    close();
+    root = el('div', 'position:fixed;top:0;left:0;right:0;height:calc(100vh - 62px);z-index:2147482000;background:' + BG + ';color:' + TXT + ';overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;-webkit-overflow-scrolling:touch');
+    var head = el('div', 'position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 14px 10px;background:' + BG + ';border-bottom:1px solid rgba(74,222,128,.12)');
+    var back = el('button', 'display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-size:18px', '&#8592;');
+    back.onclick = function () { close(); location.hash = '#/library'; };
+    head.appendChild(back);
+    head.appendChild(el('div', 'font-size:17px;font-weight:800', esc(title)));
+    root.id = 'pz-root';
+    root.appendChild(head);
+    var body = el('div', 'padding:14px 14px 40px;max-width:520px;margin:0 auto');
+    body.innerHTML = bodyHtml;
+    root.appendChild(body);
+    root.style.height = Math.max(240, (window.innerHeight || 700) - 62) + 'px';
+    document.body.appendChild(root);
+    return body;
+  }
+  function card(html) { return '<div style="background:' + CARD + ';border:1px solid ' + LINE + ';border-radius:18px;padding:16px;margin-bottom:12px">' + html + '</div>'; }
+  function home() {
+    var m = load();
+    var body = shell('Practice', '');
+    body.innerHTML = '<div style="font-size:13px;color:' + DIM + ';line-height:1.6;margin-bottom:14px">Answer questions only: no reading first. Instant feedback, and every wrong answer goes to your Mistake Notebook for review. Practice does not award XP.</div>'
+      + card('<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-size:15px;font-weight:800">Review</div><div style="font-size:12px;color:' + DIM + '">' + m.length + ' saved</div></div>'
+        + '<div style="font-size:12.5px;color:' + DIM + ';line-height:1.55;margin-bottom:12px">' + (m.length ? 'Questions you got wrong, ready to try again.' : 'Nothing due right now. New mistakes appear here for review.') + '</div>'
+        + '<button id="pz-review" style="width:100%;padding:12px;border-radius:13px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-weight:700;font-size:14px">' + (m.length ? 'Review ' + m.length + ' mistake' + (m.length === 1 ? '' : 's') : 'Open notebook') + '</button>')
+      + '<div style="font-size:11.5px;letter-spacing:.09em;color:' + GREEN + ';font-weight:800;margin:18px 0 10px">PRACTICE ACTIVITIES</div>'
+      + [['Speaking centre', 'Speak one-minute topics and check your pronunciation.', '#/speaking'],
+         ['Shadowing studio', 'Listen to a line and repeat it back.', '#/voice-drills'],
+         ['Film scenes', 'Shadow real movie clips line by line with the mic.', '#/shadowing'],
+         ['Flashcards', 'Flip cards and test your recall.', '#/flashcards'],
+         ['Sound lab', 'Practise English sounds and contrasting words.', '#/sounds'],
+         ['Everyday topics', 'Build language around daily situations.', '#/topics'],
+         ['Dictionary', 'Look up any word with a clear example.', '#/dictionary'],
+         ['Saved words', 'Return to the words you kept.', '#/favorites']].map(function (a) {
+          return '<a href="' + a[2] + '" style="display:block;text-decoration:none;color:' + TXT + ';background:' + CARD + ';border:1px solid ' + LINE + ';border-radius:16px;padding:13px 15px;margin-bottom:10px">'
+            + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font-size:14.5px;font-weight:800">' + esc(a[0]) + '</div>'
+            + '<div style="font-size:12px;color:' + DIM + ';margin-top:3px;line-height:1.45">' + esc(a[1]) + '</div></div>'
+            + '<div style="font-size:18px;color:' + GREEN + '">&#8594;</div></div></a>';
+        }).join('')
+      + '<div style="font-size:11.5px;letter-spacing:.09em;color:' + GREEN + ';font-weight:800;margin:18px 0 10px">PRACTICE BY TOPIC</div>';
+    TOPICS.forEach(function (t) {
+      var done = (function () { try { return localStorage.getItem('zunora-practice-' + t.id) || ''; } catch (e) { return ''; } })();
+      var c = el('div', '');
+      c.innerHTML = card('<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:15px;font-weight:800;margin-bottom:3px">' + esc(t.title) + '</div><div style="font-size:12px;color:' + DIM + '">' + t.qs.length + ' questions &middot; ' + (done ? 'best ' + esc(done) : 'not tried yet') + ' &middot; ' + esc(t.ar) + '</div></div><div style="font-size:11px;font-weight:800;color:#04140B;background:' + GOLD + ';padding:4px 8px;border-radius:8px">' + t.level + '</div></div>');
+      var btn = c.querySelector('div > div');
+      btn.style.cursor = 'pointer';
+      btn.onclick = function () { run(t, 0, []); };
+      body.appendChild(c);
+    });
+    document.getElementById('pz-review').onclick = notebook;
+  }
+  function run(t, idx, wrongs) {
+    var q = t.qs[idx];
+    var body = shell('Practice', '');
+    var chosen = -1;
+    function draw() {
+      body.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:12px;color:' + DIM + ';margin-bottom:10px"><div>' + esc(t.title) + '</div><div>Question ' + (idx + 1) + ' of ' + t.qs.length + '</div></div>'
+        + card('<div style="font-size:17px;font-weight:800;line-height:1.5;margin-bottom:14px">' + esc(q.q) + '</div><div id="pz-opts"></div><div id="pz-fb" style="margin-top:12px;font-size:13px;line-height:1.6"></div>');
+      var opts = document.getElementById('pz-opts');
+      q.o.forEach(function (o, i) {
+        var b = el('button', 'display:block;width:100%;text-align:left;padding:13px 14px;margin-bottom:9px;border-radius:13px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-size:14.5px;font-weight:600', esc(o));
+        b.onclick = function () { if (chosen >= 0) return; chosen = i; answer(i); };
+        opts.appendChild(b);
+      });
+    }
+    function answer(i) {
+      var ok = i === q.c;
+      var btns = document.querySelectorAll('#pz-opts button');
+      btns.forEach(function (b, j) {
+        b.disabled = true;
+        if (j === q.c) b.style.cssText += ';border-color:' + GREEN + ';background:rgba(34,197,94,.16)';
+        else if (j === i) b.style.cssText += ';border-color:' + RED + ';background:rgba(248,113,113,.14)';
+      });
+      var fb = document.getElementById('pz-fb');
+      fb.innerHTML = '<div style="font-weight:800;color:' + (ok ? GREEN : RED) + ';margin-bottom:4px">' + (ok ? 'Correct' : 'Not quite. The answer is ' + esc(q.o[q.c])) + '</div><div style="color:' + DIM + '">' + esc(q.why) + '</div>';
+      if (!ok) {
+        var list = load();
+        list.unshift({ topic: t.title, q: q.q, chosen: q.o[i], correct: q.o[q.c], why: q.why, at: Date.now() });
+        save(list);
+        wrongs.push(idx);
+      }
+      var next = el('button', 'width:100%;margin-top:14px;padding:13px;border-radius:13px;border:0;background:' + GREEN + ';color:#04140B;font-weight:800;font-size:14.5px', idx + 1 < t.qs.length ? 'Next question' : 'Finish practice');
+      next.onclick = function () {
+        if (idx + 1 < t.qs.length) run(t, idx + 1, wrongs);
+        else finish(t, wrongs);
+      };
+      fb.appendChild(next);
+    }
+    draw();
+  }
+  function finish(t, wrongs) {
+    var score = t.qs.length - wrongs.length;
+    var pct = Math.round(score / t.qs.length * 100);
+    try { var prev = localStorage.getItem('zunora-practice-' + t.id) || ''; var pv = parseInt(prev, 10); if (!pv || score > pv) localStorage.setItem('zunora-practice-' + t.id, score + '/' + t.qs.length); } catch (e) {}
+    var body = shell('Practice', '');
+    body.innerHTML = card('<div style="text-align:center;padding:6px 0 2px"><div style="width:64px;height:64px;border-radius:50%;background:rgba(34,197,94,.16);border:1px solid ' + GREEN + ';display:grid;place-items:center;margin:0 auto 12px;font-size:24px">&#10003;</div><div style="font-size:20px;font-weight:800;margin-bottom:6px">' + score + ' / ' + t.qs.length + ' correct</div><div style="font-size:13px;color:' + DIM + '">' + pct + '% &middot; ' + esc(t.title) + '</div></div>')
+      + '<div style="font-size:13px;color:' + DIM + ';line-height:1.6;margin:14px 0 4px">' + (wrongs.length ? wrongs.length + ' question' + (wrongs.length === 1 ? '' : 's') + ' went to your Mistake Notebook.' : 'Clean run: nothing went to the notebook.') + '</div>'
+      + '<button id="pz-again" style="width:100%;margin-top:12px;padding:13px;border-radius:13px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-weight:700">Try this topic again</button>'
+      + '<button id="pz-back" style="width:100%;margin-top:10px;padding:13px;border-radius:13px;border:0;background:' + GREEN + ';color:#04140B;font-weight:800">Back to Practice</button>';
+    document.getElementById('pz-again').onclick = function () { run(t, 0, []); };
+    document.getElementById('pz-back').onclick = home;
+  }
+  function notebook() {
+    var list = load();
+    var body = shell('Mistake Notebook', '');
+    if (!list.length) { body.innerHTML = card('<div style="font-size:14px;color:' + DIM + ';line-height:1.6">No mistakes saved yet. Practice a topic and every wrong answer lands here.</div>'); return; }
+    body.innerHTML = '<div style="font-size:13px;color:' + DIM + ';line-height:1.6;margin-bottom:14px">' + list.length + ' saved. Tap a card when you have mastered it.</div>';
+    list.forEach(function (m, i) {
+      var c = el('div', '');
+      c.innerHTML = card('<div style="font-size:11px;color:' + GREEN + ';font-weight:800;letter-spacing:.06em;margin-bottom:6px">' + esc(m.topic) + '</div><div style="font-size:15px;font-weight:700;line-height:1.5;margin-bottom:10px">' + esc(m.q) + '</div><div style="font-size:13px;color:' + RED + ';margin-bottom:4px">You: ' + esc(m.chosen) + '</div><div style="font-size:13px;color:' + GREEN + ';margin-bottom:8px">Correct: ' + esc(m.correct) + '</div><div style="font-size:12.5px;color:' + DIM + ';line-height:1.55">' + esc(m.why) + '</div>');
+      var btn = el('button', 'margin-top:12px;padding:10px 14px;border-radius:11px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-weight:700;font-size:13px', 'I have mastered this');
+      btn.onclick = function () { var l = load(); l.splice(i, 1); save(l); notebook(); };
+      c.firstChild.appendChild(btn);
+      body.appendChild(c);
+    });
+  }
+  function route() {
+    try { if ((location.hash || '').indexOf('#/practice') !== 0) { if (root && root.parentNode) { root.parentNode.removeChild(root); root = null; } return; } } catch (e) {}
+    var h = location.hash || '';
+    if (h.indexOf('#/practice') === 0) { if (!root) home(); }
+    else if (root) close();
+  }
+  window.addEventListener('hashchange', route);
+  var _lh = location.hash;
+  setInterval(function () { if (location.hash !== _lh) { _lh = location.hash; route(); } }, 200);
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(route, 600); });
+  setTimeout(route, 800);
+  // add a Library card that opens the Practice Zone, cloned from a real card so the design matches
+  function libCard() {
+    if (location.hash !== '#/library') return;
+    if (document.getElementById('pz-libcard')) return;
+    var cands = [].slice.call(document.querySelectorAll('div,a,button')).filter(function (x) {
+      var t = (x.innerText || '').trim();
+      return x.offsetParent && t.indexOf('Reading centre') === 0 && t.length < 320;
+    });
+    cands.sort(function (a, b) { return (a.innerText || '').length - (b.innerText || '').length; });
+    var cardEl = cands[0];
+    if (!cardEl || !cardEl.parentNode) return;
+    var c = cardEl.cloneNode(true);
+    c.id = 'pz-libcard';
+    c.removeAttribute('href');
+    var leaves = [].slice.call(c.querySelectorAll('*')).filter(function (n) { return n.children.length === 0; });
+    leaves.forEach(function (n) {
+      var t = (n.textContent || '').trim();
+      if (t === 'Reading centre') n.textContent = 'Practice Zone';
+      else if (t.indexOf('Stories, articles') === 0) n.textContent = 'Answer questions with instant feedback. Every wrong answer goes to your Mistake Notebook.';
+      else if (t.indexOf('0 / 10 done') === 0) n.textContent = '6 topics · instant feedback';
+    });
+    var svg = c.querySelector('svg');
+    if (svg) { svg.innerHTML = '<circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle>'; }
+    c.style.cursor = 'pointer';
+    c.onclick = function (e) { e.preventDefault(); e.stopPropagation(); location.hash = '#/practice'; };
+    cardEl.parentNode.insertBefore(c, cardEl);
+  }
+  window.addEventListener('hashchange', function () { setTimeout(libCard, 500); });
+  setInterval(libCard, 700);
+})();
+
+;
+(function () {
+  var BG = '#050B08', CARD = '#0B1512', LINE = 'rgba(74,222,128,.28)', TXT = '#EAF7EF', DIM = '#A7C4B4', GREEN = '#22C55E', GOLD = '#FDE047';
+  var root = null, current = '';
+  function el(t, css, html) { var d = document.createElement(t); if (css) d.style.cssText = css; if (html != null) d.innerHTML = html; return d; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function close() { if (root && root.parentNode) root.parentNode.removeChild(root); root = null; current = ''; }
+  function shell(title, backHash) {
+    close();
+    root = el('div', 'position:fixed;top:0;left:0;right:0;height:calc(100vh - 62px);z-index:2147482000;background:' + BG + ';color:' + TXT + ';overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;-webkit-overflow-scrolling:touch');
+    root.id = 'ex-root';
+    var head = el('div', 'position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 14px 10px;background:' + BG + ';border-bottom:1px solid rgba(74,222,128,.12)');
+    var back = el('button', 'display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-size:18px', '&#8592;');
+    back.onclick = function () { close(); location.hash = backHash || '#/library'; };
+    head.appendChild(back);
+    head.appendChild(el('div', 'font-size:17px;font-weight:800', esc(title)));
+    root.appendChild(head);
+    var body = el('div', 'padding:14px 14px 40px;max-width:520px;margin:0 auto');
+    root.appendChild(body);
+    root.style.height = Math.max(240, (window.innerHeight || 700) - 62) + 'px';
+    document.body.appendChild(root);
+    return body;
+  }
+  function card(html) { return '<div style="background:' + CARD + ';border:1px solid ' + LINE + ';border-radius:18px;padding:16px;margin-bottom:12px">' + html + '</div>'; }
+  function store(k, d) { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } }
+  function setStore(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function speak(text) { try { if (localStorage.getItem('zunora-set-sound') === 'off') return; var u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = localStorage.getItem('zunora-set-slow') === 'on' ? 0.65 : 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+
+  var GRAMMAR = [
+    { t: 'Verb to be', ar: 'فعل be', r: 'am with I, is with he/she/it, are with you/we/they.', ex: ['I am a student.', 'She is at home.', 'They are Egyptian.'] },
+    { t: 'Present simple', ar: 'المضارع البسيط', r: 'Habits and facts. Add -s or -es with he, she and it.', ex: ['He works in Cairo.', 'We drink tea every day.', 'Does she like coffee?'] },
+    { t: 'Present continuous', ar: 'المضارع المستمر', r: 'Happening now: am/is/are + verb-ing.', ex: ['I am studying now.', 'They are playing football.', 'Is it raining?'] },
+    { t: 'Past simple', ar: 'الماضي البسيط', r: 'Finished actions. Regular verbs take -ed; questions and negatives use did.', ex: ['I visited Alexandria last week.', 'She went home early.', 'Did you see him?'] },
+    { t: 'Articles', ar: 'أدوات التعريف والتنكير', r: 'a before consonant sounds, an before vowel sounds, the for something specific.', ex: ['a book', 'an apple', 'the sun'] },
+    { t: 'Comparatives', ar: 'المقارنة', r: 'Short adjectives add -er, long ones use more. Irregular: good, better, best.', ex: ['Cairo is bigger than Giza.', 'This book is more interesting.', 'My phone is better.'] },
+    { t: 'Countable and uncountable', ar: 'المعدود وغير المعدود', r: 'Countable nouns take a/an and plurals. Uncountable nouns take some and no plural.', ex: ['two apples', 'some water', 'much time'] },
+    { t: 'Prepositions of time', ar: 'حروف الجر للوقت', r: 'in for months and years, on for days, at for clock times.', ex: ['in July', 'on Monday', 'at seven o clock'] },
+    { t: 'Questions', ar: 'السؤال', r: 'Question word, then auxiliary, then subject, then verb.', ex: ['Where do you live?', 'What are you doing?', 'Why did she leave?'] },
+    { t: 'Modals: can, should, must', ar: 'الأفعال المساعدة', r: 'Can for ability, should for advice, must for obligation. No -s and no to after them.', ex: ['I can swim.', 'You should rest.', 'We must hurry.'] }
+  ];
+  var SOUNDS = [
+    { s: '/i:/', w: 'sheep' }, { s: '/ɪ/', w: 'ship' }, { s: '/e/', w: 'bed' }, { s: '/æ/', w: 'cat' },
+    { s: '/ʌ/', w: 'cup' }, { s: '/ɒ/', w: 'hot' }, { s: '/ʊ/', w: 'book' }, { s: '/u:/', w: 'food' },
+    { s: '/ɜ:/', w: 'bird' }, { s: '/ə/', w: 'about' }, { s: '/eɪ/', w: 'day' }, { s: '/aɪ/', w: 'my' },
+    { s: '/ɔɪ/', w: 'boy' }, { s: '/aʊ/', w: 'now' }, { s: '/θ/', w: 'think' }, { s: '/ð/', w: 'this' },
+    { s: '/ʃ/', w: 'she' }, { s: '/tʃ/', w: 'chair' }, { s: '/dʒ/', w: 'job' }, { s: '/ŋ/', w: 'sing' }
+  ];
+  var SHADOW = [
+    'Could you say that again more slowly, please?',
+    'I would like a coffee with milk, thank you.',
+    'Excuse me, where is the nearest metro station?',
+    'I have been learning English for three months.',
+    'It is going to rain this afternoon, take an umbrella.',
+    'Can we move the meeting to Thursday morning?',
+    'I am not sure I understand, could you explain?',
+    'Thank you so much for your help, I really appreciate it.'
+  ];
+  var TOPICS = [
+    { t: 'At the cafe', ar: 'في الكافيه', p: ['A coffee, please.', 'Can I have the menu?', 'How much is it?', 'For here or takeaway?', 'Could I get the bill?', 'No sugar, thank you.'] },
+    { t: 'Asking for directions', ar: 'السؤال عن الطريق', p: ['Where is the station?', 'Is it far from here?', 'Turn left at the corner.', 'Go straight ahead.', 'It is next to the bank.', 'Thank you for your help.'] },
+    { t: 'At the doctor', ar: 'عند الدكتور', p: ['I have a headache.', 'It hurts here.', 'Since yesterday.', 'I need an appointment.', 'Do I need medicine?', 'Thank you, doctor.'] },
+    { t: 'Job interview', ar: 'مقابلة عمل', p: ['Tell me about yourself.', 'I have two years of experience.', 'I am good at working in a team.', 'What are the working hours?', 'When can you start?', 'Thank you for your time.'] },
+    { t: 'Shopping', ar: 'التسوق', p: ['How much is this?', 'Do you have a bigger size?', 'Can I try it on?', 'I am just looking.', 'Do you accept cards?', 'I will take it.'] },
+    { t: 'Travel', ar: 'السفر', p: ['A ticket to Cairo, please.', 'What time does it leave?', 'Is this seat free?', 'Where is the gate?', 'My flight is delayed.', 'Have a good trip!'] }
+  ];
+
+  function grammar() {
+    var b = shell('Grammar reference');
+    b.innerHTML = '<div style="font-size:13px;color:' + DIM + ';line-height:1.6;margin-bottom:14px">Ten core rules with examples. Tap a rule to open it.</div>';
+    GRAMMAR.forEach(function (g, i) {
+      var d = el('div', '');
+      d.innerHTML = card('<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:800">' + esc(g.t) + '</div><div style="font-size:12px;color:' + DIM + '">' + esc(g.ar) + '</div></div><div id="gx' + i + '" style="display:none;margin-top:10px;font-size:13.5px;line-height:1.6;color:' + DIM + '"><div style="margin-bottom:8px">' + esc(g.r) + '</div>' + g.ex.map(function (e) { return '<div style="color:' + TXT + ';margin-bottom:4px">&#8226; ' + esc(e) + '</div>'; }).join('') + '</div>');
+      d.firstChild.style.cursor = 'pointer';
+      d.firstChild.onclick = function () { var x = document.getElementById('gx' + i); x.style.display = x.style.display === 'none' ? 'block' : 'none'; };
+      b.appendChild(d);
+    });
+  }
+  function dictionary() {
+    var b = shell('Dictionary');
+    b.innerHTML = '<div style="font-size:13px;color:' + DIM + ';line-height:1.6;margin-bottom:12px">Search an English word for its meaning and examples, then save it to your words.</div>'
+      + '<div style="display:flex;gap:8px;margin-bottom:14px"><input id="dq" placeholder="Type a word" style="flex:1;padding:12px 14px;border-radius:13px;border:1px solid ' + LINE + ';background:' + CARD + ';color:' + TXT + ';font-size:14px"><button id="db" style="padding:12px 16px;border-radius:13px;border:0;background:' + GREEN + ';color:#04140B;font-weight:800">Search</button></div><div id="dout"></div>';
+    var go = function () {
+      var w = (document.getElementById('dq').value || '').trim();
+      var out = document.getElementById('dout');
+      if (!w) return;
+      out.innerHTML = '<div style="color:' + DIM + ';font-size:13px">Looking up ' + esc(w) + '...</div>';
+      fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w)).then(function (r) { return r.json(); }).then(function (d) {
+        if (!Array.isArray(d) || !d[0]) { out.innerHTML = card('<div style="font-size:14px">No entry found for ' + esc(w) + '. Check the spelling, or try another word.</div>'); return; }
+        var e = d[0];
+        var phon = e.phonetic || (e.phonetics && e.phonetics[0] && e.phonetics[0].text) || '';
+        var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div style="font-size:20px;font-weight:800">' + esc(e.word) + '</div><div style="font-size:13px;color:' + DIM + '">' + esc(phon) + '</div></div>';
+        (e.meanings || []).slice(0, 2).forEach(function (m) {
+          html += '<div style="font-size:11px;color:' + GREEN + ';font-weight:800;letter-spacing:.06em;margin:10px 0 6px">' + esc(m.partOfSpeech || '') + '</div>';
+          (m.definitions || []).slice(0, 3).forEach(function (df) { html += '<div style="font-size:13.5px;line-height:1.55;margin-bottom:6px">&#8226; ' + esc(df.definition) + (df.example ? '<div style="color:' + DIM + ';font-size:12.5px;margin-top:2px">' + esc(df.example) + '</div>' : '') + '</div>'; });
+        });
+        out.innerHTML = card(html) + '<button id="dsave" style="width:100%;padding:12px;border-radius:13px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-weight:700">Save to my words</button>';
+        document.getElementById('dsave').onclick = function () {
+          var l = store('zunora-saved-words', '[]');
+          if (!l.some(function (x) { return x.w === e.word; })) { l.unshift({ w: e.word, d: (e.meanings && e.meanings[0] && e.meanings[0].definitions && e.meanings[0].definitions[0] && e.meanings[0].definitions[0].definition) || '' }); setStore('zunora-saved-words', l); }
+          document.getElementById('dsave').textContent = 'Saved';
+        };
+      }).catch(function () { out.innerHTML = card('<div style="font-size:14px">The dictionary needs a connection. Check your internet and try again.</div>'); });
+    };
+    document.getElementById('db').onclick = go;
+    document.getElementById('dq').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  }
+  function saved() {
+    var b = shell('Saved words');
+    var l = store('zunora-saved-words', '[]');
+    if (!l.length) { b.innerHTML = card('<div style="font-size:14px;color:' + DIM + ';line-height:1.6">No saved words yet. Open the Dictionary, look a word up and tap Save to my words.</div>'); return; }
+    b.innerHTML = '<div style="font-size:13px;color:' + DIM + ';margin-bottom:12px">' + l.length + ' saved</div>';
+    l.forEach(function (w, i) {
+      var d = el('div', '');
+      d.innerHTML = card('<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:16px;font-weight:800">' + esc(w.w) + '</div><div style="font-size:12.5px;color:' + DIM + ';line-height:1.5;margin-top:4px">' + esc(w.d || '') + '</div></div><button style="margin-left:10px;padding:8px 12px;border-radius:10px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-size:12px">Remove</button></div>');
+      d.firstChild.querySelector('button').onclick = function () { var l2 = store('zunora-saved-words', '[]'); l2.splice(i, 1); setStore('zunora-saved-words', l2); saved(); };
+      b.appendChild(d);
+    });
+  }
+  function sounds() {
+    var b = shell('Sound lab');
+    b.innerHTML = '<div style="font-size:13px;color:' + DIM + ';line-height:1.6;margin-bottom:14px">Tap a sound to hear the example word. Uses the phone voice.</div><div id="sg" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px"></div>';
+    var g = document.getElementById('sg');
+    SOUNDS.forEach(function (s) {
+      var c = el('button', 'padding:14px;border-radius:16px;border:1px solid ' + LINE + ';background:' + CARD + ';color:' + TXT + ';text-align:center', '<div style="font-size:18px;font-weight:800;color:' + GOLD + '">' + esc(s.s) + '</div><div style="font-size:14px;margin-top:4px">' + esc(s.w) + '</div>');
+      c.onclick = function () { speak(s.w); };
+      g.appendChild(c);
+    });
+  }
+  function shadow() {
+    var b = shell('Shadowing studio');
+    b.innerHTML = '<div style="font-size:13px;color:' + DIM + ';line-height:1.6;margin-bottom:14px">Listen, then say it out loud at the same speed. These are voice-only drills. For film-clip shadowing with real movie scenes, use the Scenes section.</div>';
+    SHADOW.forEach(function (s) {
+      var d = el('div', '');
+      d.innerHTML = card('<div style="font-size:15px;line-height:1.5;margin-bottom:12px">' + esc(s) + '</div><button style="padding:10px 14px;border-radius:11px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-weight:700;font-size:13px">Play</button>');
+      d.firstChild.querySelector('button').onclick = function () { speak(s); };
+      b.appendChild(d);
+    });
+  }
+  function help() {
+    var b = shell('Help and backups');
+    b.innerHTML = card('<div style="font-size:15px;font-weight:800;margin-bottom:8px">This is a test preview</div><div style="font-size:13px;color:' + DIM + ';line-height:1.65">No server and no online account here. Your progress is saved in this browser on this device. Export a backup before clearing browser data.</div>')
+      + card('<div style="font-size:15px;font-weight:800;margin-bottom:8px">Getting around</div><div style="font-size:13px;color:' + DIM + ';line-height:1.65">Course has every level and lesson. Library holds the tools. Tutor and Writing need the internet. Speaking needs the microphone.</div>')
+      + '<button id="hexp" style="width:100%;padding:13px;border-radius:13px;border:0;background:' + GREEN + ';color:#04140B;font-weight:800;margin-bottom:10px">Export my progress</button>'
+      + '<textarea id="himp" placeholder="Paste a backup here to restore" style="width:100%;height:90px;padding:12px;border-radius:13px;border:1px solid ' + LINE + ';background:' + CARD + ';color:' + TXT + ';font-size:12px"></textarea>'
+      + '<button id="himpb" style="width:100%;margin-top:10px;padding:13px;border-radius:13px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-weight:700">Restore from backup</button>'
+      + '<div id="hmsg" style="margin-top:10px;font-size:12.5px;color:' + DIM + '"></div>';
+    document.getElementById('hexp').onclick = function () {
+      var out = {};
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && (k.indexOf('zunora') === 0 || k.indexOf('english-sahla') === 0)) out[k] = localStorage.getItem(k); }
+      var blob = new Blob([JSON.stringify({ app: 'zunora-english', at: new Date().toISOString(), data: out })], { type: 'application/json' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'zunora-progress.json'; a.click();
+      document.getElementById('hmsg').textContent = 'Backup file created.';
+    };
+    document.getElementById('himpb').onclick = function () {
+      try {
+        var j = JSON.parse(document.getElementById('himp').value);
+        var d = j.data || j; var n = 0;
+        Object.keys(d).forEach(function (k) { if (k.indexOf('zunora') === 0 || k.indexOf('english-sahla') === 0) { localStorage.setItem(k, d[k]); n++; } });
+        document.getElementById('hmsg').textContent = 'Restored ' + n + ' items. Reload the page to see them.';
+      } catch (e) { document.getElementById('hmsg').textContent = 'That backup could not be read.'; }
+    };
+  }
+  function topics() {
+    var b = shell('Everyday topics');
+    b.innerHTML = '<div style="font-size:13px;color:' + DIM + ';line-height:1.6;margin-bottom:14px">Useful phrases for real situations. Tap a line to hear it.</div>';
+    TOPICS.forEach(function (t) {
+      var d = el('div', '');
+      d.innerHTML = card('<div style="font-size:15px;font-weight:800">' + esc(t.t) + '</div><div style="font-size:12px;color:' + DIM + ';margin:2px 0 10px">' + esc(t.ar) + '</div>' + t.p.map(function (p) { return '<div class="tp" style="font-size:13.5px;line-height:1.5;margin-bottom:7px;color:' + TXT + '">&#8226; ' + esc(p) + '</div>'; }).join(''));
+      [].forEach.call(d.querySelectorAll('.tp'), function (n) { n.style.cursor = 'pointer'; n.onclick = function () { speak(n.textContent.replace('• ', '')); }; });
+      b.appendChild(d);
+    });
+  }
+  function plan() {
+    var b = shell('Study plan');
+    var days = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+    var st = store('zunora-plan-done', '{}');
+    b.innerHTML = '<div style="font-size:13px;color:' + DIM + ';line-height:1.6;margin-bottom:14px">One small task a day. Tap a day when you finish it.</div>';
+    days.forEach(function (d0) {
+      var done = !!st[d0];
+      var row = el('button', 'display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 16px;margin-bottom:10px;border-radius:16px;border:1px solid ' + (done ? GREEN : LINE) + ';background:' + (done ? 'rgba(34,197,94,.14)' : CARD) + ';color:' + TXT + ';font-size:14px;font-weight:700', '<span>' + d0 + '</span><span style="font-size:12px;color:' + (done ? GREEN : DIM) + '">' + (done ? 'done' : '15 minutes') + '</span>');
+      row.onclick = function () { st[d0] = !st[d0]; setStore('zunora-plan-done', st); plan(); };
+      b.appendChild(row);
+    });
+  }
+  function report() {
+    var b = shell('Progress report');
+    var sw = store('zunora-saved-words', '[]').length;
+    var mis = store('zunora-practice-mistakes', '[]').length;
+    var plan = store('zunora-plan-done', '{}');
+    var days = Object.keys(plan).filter(function (k) { return plan[k]; }).length;
+    var tried = 0;
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('zunora-practice-') === 0 && k !== 'zunora-practice-mistakes') tried++; } } catch (e) {}
+    b.innerHTML = '<div style="font-size:13px;color:' + DIM + ';line-height:1.6;margin-bottom:14px">This report counts what this preview can see on the device.</div>'
+      + card('<div style="font-size:12px;color:' + DIM + '">Saved words</div><div style="font-size:26px;font-weight:800">' + sw + '</div>')
+      + card('<div style="font-size:12px;color:' + DIM + '">Open mistakes</div><div style="font-size:26px;font-weight:800">' + mis + '</div>')
+      + card('<div style="font-size:12px;color:' + DIM + '">Practice topics tried</div><div style="font-size:26px;font-weight:800">' + tried + '</div>')
+      + card('<div style="font-size:12px;color:' + DIM + '">Study plan days done</div><div style="font-size:26px;font-weight:800">' + days + ' / 7</div>')
+      + '<div style="font-size:12.5px;color:' + DIM + ';line-height:1.6">XP, streak and lessons done live on the Profile tab, which reads them from the app itself.</div>';
+  }
+  function settings() {
+    var b = shell('Settings');
+    function tog(k, label, note) {
+      var on = store(k, 'true') === true || localStorage.getItem(k) === 'on';
+      return '<div data-set="' + k + '" style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:' + CARD + ';border:1px solid ' + LINE + ';border-radius:16px;padding:14px;margin-bottom:11px">'
+        + '<div><div style="font-size:14.5px;font-weight:800">' + label + '</div><div style="font-size:11.5px;color:' + DIM + ';margin-top:3px;line-height:1.45">' + note + '</div></div>'
+        + '<div style="min-width:52px;text-align:center;font-size:12px;font-weight:800;padding:7px 10px;border-radius:11px;border:1px solid ' + LINE + ';color:' + (on ? '#04140B' : TXT) + ';background:' + (on ? GREEN : 'transparent') + '">' + (on ? 'On' : 'Off') + '</div></div>';
+    }
+    b.innerHTML = '<div style="font-size:12.5px;color:' + DIM + ';line-height:1.6;margin-bottom:14px">These options live on this device only. Nothing is sent anywhere and nothing costs money.</div>'
+      + tog('zunora-set-sound', 'Spoken audio', 'Read words and examples out loud when you tap the speaker.')
+      + tog('zunora-set-slow', 'Slower speech', 'Speak at a slower speed for practice.')
+      + '<div style="background:' + CARD + ';border:1px solid ' + LINE + ';border-radius:16px;padding:14px;margin-bottom:11px"><div style="font-size:14.5px;font-weight:800">Welcome screen</div><div style="font-size:11.5px;color:' + DIM + ';margin:3px 0 10px;line-height:1.45">Show the first-run screen again next time the app opens.</div><button id="ex-set-welcome" style="width:100%;padding:11px;border-radius:12px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-weight:700;font-size:13px">Show it again</button></div>'
+      + '<div style="font-size:11.5px;color:' + DIM + ';line-height:1.6">Zunora English preview build. Your progress, saved words and practice results stay on this device.</div>';
+    var rows = b.querySelectorAll('[data-set]');
+    for (var i = 0; i < rows.length; i++) {
+      (function (row) {
+        row.onclick = function () {
+          var k = row.getAttribute('data-set');
+          var on = localStorage.getItem(k) === 'on';
+          localStorage.setItem(k, on ? 'off' : 'on');
+          settings();
+        };
+      })(rows[i]);
+    }
+    var w = document.getElementById('ex-set-welcome');
+    if (w) w.onclick = function () { try { localStorage.removeItem('zunora-preview-welcome'); } catch (e) {} w.textContent = 'Will show next time'; };
+  }
+  var ROUTES = { '#/settings': settings, '#/grammar': grammar, '#/dictionary': dictionary, '#/favorites': saved, '#/sounds': sounds, '#/voice-drills': shadow, '#/help': help, '#/topics': topics, '#/plan': plan, '#/report': report };
+  function route() {
+    var h = (location.hash || '').split('?')[0];
+    if (ROUTES[h]) { if (current !== h) { current = h; ROUTES[h](); } }
+    else if (root) close();
+  }
+  window.addEventListener('hashchange', route);
+  var _lh = location.hash;
+  setInterval(function () { if (location.hash !== _lh) { _lh = location.hash; route(); } }, 200);
+  setTimeout(route, 900);
+})();
+
+;
+(function () {
+  var ZLOGO = '<svg viewBox="0 0 256 256" style="width:15mm;height:15mm;display:block;margin:0 auto 3mm"><rect width="256" height="256" rx="66" fill="#18ce79"/><path d="M64 67h128v29l-83 65h83v29H64v-29l83-65H64z" fill="#052218"/><path d="M162 190h30v27l-30-27z" fill="#052218"/></svg>';
+  var ZSTAMP = function (sz) { return "<svg viewBox=\"0 0 200 200\" style=\"width:" + sz + ";height:" + sz + ";display:block\"><circle cx=\"100\" cy=\"100\" r=\"96\" fill=\"#0B1A12\" stroke=\"#4ADE80\" stroke-width=\"5\"/><circle cx=\"100\" cy=\"100\" r=\"80\" fill=\"none\" stroke=\"rgba(74,222,128,.45)\" stroke-width=\"2\"/><defs><path id=\"zxArcT\" d=\"M 34,100 a 66,66 0 0 1 132,0\"/><path id=\"zxArcB\" d=\"M 34,100 a 66,66 0 0 0 132,0\"/></defs><text font-family=\"Arial,Helvetica,sans-serif\" font-size=\"13.5\" font-weight=\"700\" letter-spacing=\"3.5\" fill=\"#4ADE80\"><textPath href=\"#zxArcT\" startOffset=\"50%\" text-anchor=\"middle\">ZUNORA ENGLISH</textPath></text><text font-family=\"Arial,Helvetica,sans-serif\" font-size=\"13.5\" font-weight=\"700\" letter-spacing=\"4.5\" fill=\"#4ADE80\"><textPath href=\"#zxArcB\" startOffset=\"50%\" text-anchor=\"middle\">CERTIFIED</textPath></text><circle cx=\"31\" cy=\"100\" r=\"3\" fill=\"#4ADE80\"/><circle cx=\"169\" cy=\"100\" r=\"3\" fill=\"#4ADE80\"/><g transform=\"translate(46.2 40.4) scale(0.42)\"><path d=\"M64 67h128v29l-83 65h83v29H64v-29l83-65H64z\" fill=\"#18ce79\"/><path d=\"M162 190h30v27l-30-27z\" fill=\"#18ce79\"/></g><ellipse cx=\"115.5\" cy=\"147.6\" rx=\"5.2\" ry=\"2.3\" fill=\"#4ADE80\" transform=\"rotate(18 115.5 147.6)\"/><ellipse cx=\"126.5\" cy=\"142.4\" rx=\"5.2\" ry=\"2.3\" fill=\"#4ADE80\" transform=\"rotate(32 126.5 142.4)\"/><ellipse cx=\"136.0\" cy=\"134.7\" rx=\"5.2\" ry=\"2.3\" fill=\"#4ADE80\" transform=\"rotate(46 136.0 134.7)\"/><ellipse cx=\"143.3\" cy=\"125.0\" rx=\"5.2\" ry=\"2.3\" fill=\"#4ADE80\" transform=\"rotate(60 143.3 125.0)\"/><ellipse cx=\"148.1\" cy=\"113.8\" rx=\"5.2\" ry=\"2.3\" fill=\"#4ADE80\" transform=\"rotate(74 148.1 113.8)\"/><ellipse cx=\"84.5\" cy=\"147.6\" rx=\"5.2\" ry=\"2.3\" fill=\"#4ADE80\" transform=\"rotate(-18 84.5 147.6)\"/><ellipse cx=\"73.5\" cy=\"142.4\" rx=\"5.2\" ry=\"2.3\" fill=\"#4ADE80\" transform=\"rotate(-32 73.5 142.4)\"/><ellipse cx=\"64.0\" cy=\"134.7\" rx=\"5.2\" ry=\"2.3\" fill=\"#4ADE80\" transform=\"rotate(-46 64.0 134.7)\"/><ellipse cx=\"56.7\" cy=\"125.0\" rx=\"5.2\" ry=\"2.3\" fill=\"#4ADE80\" transform=\"rotate(-60 56.7 125.0)\"/><ellipse cx=\"51.9\" cy=\"113.8\" rx=\"5.2\" ry=\"2.3\" fill=\"#4ADE80\" transform=\"rotate(-74 51.9 113.8)\"/></svg>"; };
+  var ZWAVETOP = "<svg viewBox=\"0 0 1000 320\" preserveAspectRatio=\"none\" style=\"display:block;width:100%;height:100%\"><path d=\"M0,0 H1000 V150 C780,260 560,120 340,190 C200,235 80,220 0,250 Z\" fill=\"#0E2A1C\"/><path d=\"M0,0 H1000 V110 C760,215 520,80 300,155 C180,197 70,180 0,205 Z\" fill=\"rgba(24,206,121,.16)\"/><path d=\"M0,205 C70,180 180,197 300,155 C520,80 760,215 1000,110\" fill=\"none\" stroke=\"#4ADE80\" stroke-width=\"4\"/></svg>";
+  var ZWAVEBOT = "<svg viewBox=\"0 0 1000 200\" preserveAspectRatio=\"none\" style=\"display:block;width:100%;height:100%\"><path d=\"M0,200 V120 C220,40 420,130 640,85 C800,55 920,75 1000,50 V200 Z\" fill=\"#0E2A1C\"/><path d=\"M0,200 V150 C240,75 460,165 680,120 C830,95 940,115 1000,72 V200 Z\" fill=\"rgba(24,206,121,.16)\"/></svg>";
+  var SKILLS = {
+    a1: ['introduce themselves and use everyday greetings', 'understand simple words and short phrases'],
+    a2: ['talk about daily life, family and shopping', 'understand short texts and simple messages'],
+    b1: ['handle travel and describe experiences and plans', 'write simple connected texts on familiar topics'],
+    b2: ['discuss ideas and arguments with confidence', 'understand articles and longer conversations'],
+    c1: ['express ideas fluently for study and work', 'understand demanding texts and implied meaning']
+  };
+  function skillsFor(lv) { return SKILLS[String(lv || '').toLowerCase()] || []; }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function certCard() {
+    var ds = document.querySelectorAll('div[style*="8px solid"]');
+    for (var i = 0; i < ds.length; i++) { if ((ds[i].textContent || '').indexOf('CERTIFICATE OF ACHIEVEMENT') >= 0) return ds[i]; }
+    return null;
+  }
+  function read() {
+    var c = certCard(); if (!c) return null;
+    var t = (c.innerText || '').replace(/\u00a0/g, ' ');
+    var name = '';
+    var ps = c.querySelectorAll('p');
+    for (var i = 0; i < ps.length; i++) { var st = ps[i].getAttribute('style') || ''; if (st.indexOf('Jakarta') >= 0) { name = (ps[i].textContent || '').trim(); break; } }
+    if (!name) name = 'Zunora English Learner';
+    var m = t.match(/CEFR Level\s+([A-Za-z0-9]+)/);
+    var r = t.match(/with a result of\s+(\d+)\s+out of\s+(\d+)\s*\((\d+)%\)/) || t.match(/with a result of\s+(\d+)\s*%/);
+    var n = t.match(/No\.\s*([A-Za-z0-9\-]+)/);
+    var d = t.match(/date of completion\s*\n?\s*([0-9]{1,2} [A-Za-z]+ [0-9]{4})/i);
+    return {
+      name: name,
+      level: m ? m[1] : '',
+      score: r && r.length === 4 ? r[1] : '', total: r && r.length === 4 ? r[2] : '', pct: r ? r[r.length - 1] : '',
+      number: n ? n[1] : '', date: d ? d[1] : ''
+    };
+  }
+  function build() {
+    var v = read(); if (!v) return '';
+    var f = "font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif";
+    return '<!doctype html><html><head><meta charset="utf-8"><title>Zunora English ' + esc(v.level) + ' certificate</title><style>'
+      + '@page{size:A4 portrait;margin:0}'
+      + 'html,body{margin:0;padding:0;background:#08120C;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+      + '.page{width:210mm;height:297mm;box-sizing:border-box;background:#08120C;color:#F3F6FB;' + f + ';padding:8mm;display:flex}'
+      + '.frame{flex:1;border:2.6mm solid #4ADE80;box-sizing:border-box;padding:2.4mm;display:flex}'
+      + '.inner{flex:1;border:1px solid rgba(255,255,255,.22);box-sizing:border-box;padding:9mm 13mm 14mm;display:flex;flex-direction:column;position:relative;overflow:hidden}'
+      + '.zx-wave{position:absolute;left:0;right:0;z-index:0;pointer-events:none}.zx-wave svg{display:block;width:100%;height:100%}'
+      + '.zx-wtop{top:0;height:78mm}.zx-wbot{bottom:0;height:40mm}'
+      + '.top,.mid,.bot,.enc{position:relative;z-index:1}'
+      + '.seal{margin:-4mm 0 0;width:30mm;height:30mm;flex:none;display:block}'
+      + '.skills{margin:10mm 0 0;font-size:10pt;color:#C9D1DF;line-height:1.5}'
+      + '.skills .skh{font-size:8.5pt;font-weight:800;letter-spacing:.14em;color:#34D399;text-transform:uppercase;margin:0 0 1.2mm}'
+      + '.skills p{margin:.6mm 0}'
+      + '.sig{font-family:\'Segoe Script\',\'Brush Script MT\',cursive;font-style:italic;font-size:20pt;color:#4ADE80;margin:4mm 0 0}'
+      + '.frame{border-color:#2E7D54}'
+      + '.top{display:flex;align-items:flex-start;justify-content:space-between;text-align:left}'
+      + '.brand{display:flex;align-items:center;gap:4mm}'
+      + '.brand svg{width:11mm !important;height:11mm !important;margin:0 !important}'
+      + '.top .lbl{margin:0;font-size:10pt;text-align:left;white-space:nowrap}'
+      + '.top .sub{margin:1mm 0 0;text-align:left}'
+      + '.lbl{font-size:10.5pt;font-weight:800;letter-spacing:.18em;color:#4ADE80;margin:0}'
+      + '.sub{font-size:8.5pt;color:#9AA5B8;margin:1.6mm 0 0}'
+      + '.rlbl{font-size:9pt;font-weight:800;letter-spacing:.14em;color:#34D399;margin:14mm 0 0;text-align:center}'
+      + '.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2mm 0}'
+      + '.cert{font-size:9.5pt;letter-spacing:.26em;color:#9AA5B8;margin:0;text-transform:uppercase}'
+      + '.name{font-size:34pt;font-weight:800;color:#FFFFFF;margin:7mm 0 0;line-height:1.15;max-width:230mm}'
+      + '.rule{width:44mm;height:.9mm;background:#4ADE80;margin:6mm auto 0}'
+      + '.body{font-size:12pt;color:#C9D1DF;margin:7mm 0 0}'
+      + '.lvl{font-size:20pt;font-weight:800;color:#22C55E;margin:6mm 0 0}'
+      + '.res{font-size:12pt;color:#C9D1DF;margin:5mm 0 0}.res b{color:#FFFFFF}'
+      + '.bot{display:block;text-align:center;margin-top:8mm}'
+      + '.dl{font-size:7.5pt;letter-spacing:.16em;color:#8B95A6;margin:0;text-transform:uppercase}'
+      + '.dv{font-size:10.5pt;font-weight:700;color:#FFFFFF;margin:1.4mm 0 0}'
+      + '.ac{text-align:center}.an{font-size:13pt;font-weight:800;color:#4ADE80;margin:0}'
+      + '.aline{height:1px;width:34mm;background:rgba(255,255,255,.3);margin:1.6mm auto}'
+      + '.at{font-size:7.5pt;color:#8B95A6;margin:0}'
+      + '.enc{font-size:10pt;font-style:italic;font-weight:600;color:#4ADE80;text-align:center;margin:6mm 0 0}'
+      + '</style></head><body><div class="page"><div class="frame"><div class="inner">'
+      + '<div class="zx-wave zx-wtop">' + ZWAVETOP + '</div>'
+      + '<div class="top"><div class="brand">' + ZLOGO + '<div><p class="lbl">ZUNORA ENGLISH ACADEMY</p><p class="sub">Learn English &middot; Arabic support</p></div></div>'
+      + '<div class="seal">' + ZSTAMP('30mm') + '</div></div>'
+      + '<p class="rlbl">CERTIFICATE OF ACHIEVEMENT</p>'
+      + '<div class="mid"><p class="cert">This certificate is proudly presented to</p><p class="name">' + esc(v.name) + '</p><div class="rule"></div>'
+      + '<p class="body">has successfully completed the final examination of</p>'
+      + '<p class="lvl">CEFR Level ' + esc(v.level) + '</p>'
+      + '<p class="res">with a result of <b>' + esc(v.pct) + '%</b></p>'
+      + (skillsFor(v.level).length ? '<div class="skills"><p class="skh">The learner can now</p><p>&bull; ' + esc(skillsFor(v.level)[0]) + '</p><p>&bull; ' + esc(skillsFor(v.level)[1]) + '</p></div>' : '') + '</div>'
+      + '<div class="bot"><p class="dl">Date of completion</p><p class="dv">' + esc(v.date) + '</p>'
+      + '<p class="sub" style="margin-top:3mm">Certificate No. ' + esc(v.number) + '</p>'
+      + '<p class="sig">Zunora English Academy</p><div class="aline"></div><p class="at">Zunora English Academy &middot; Academic Team</p></div>'
+      + '<p class="enc">Every new level is a new achievement. Every word brings you closer to fluency.</p>'
+      + '<div class="zx-wave zx-wbot">' + ZWAVEBOT + '</div></div></div></div></body></html>';
+  }
+
+  /* the certificate carries the learner's real name: profile name, else prompt once and save it */
+  var CERTNAME = {
+    get: function () {
+      try { var p = JSON.parse(localStorage.getItem('zunora-local-profile') || 'null'); var n = p && p.name ? String(p.name).trim() : ''; if (n) return n; } catch (e) {}
+      return '';
+    },
+    save: function (name) {
+      try { var p = JSON.parse(localStorage.getItem('zunora-local-profile') || '{}') || {}; p.name = name; localStorage.setItem('zunora-local-profile', JSON.stringify(p)); } catch (e) {}
+      CERTNAME.syncRecords(name);
+    },
+    syncRecords: function (name) {
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!k || (k !== 'english-sahla-guest-v2' && k.indexOf('english-sahla-cache-v2') !== 0)) continue;
+          var st = JSON.parse(localStorage.getItem(k) || 'null'); if (!st || !st.certificates) continue;
+          var ch = false;
+          for (var lv in st.certificates) { if (st.certificates[lv] && st.certificates[lv].name !== name) { st.certificates[lv].name = name; ch = true; } }
+          if (ch) localStorage.setItem(k, JSON.stringify(st));
+        }
+      } catch (e) {}
+    },
+    ask: function () {
+      /* styled in-app dialog; resolves with the saved name or '' when cancelled */
+      return new Promise(function (resolve) {
+        function finish(v) { v = (v || '').trim(); if (v) CERTNAME.save(v); resolve(v); }
+        if (typeof window.__zunoraAsk === 'function') {
+          window.__zunoraAsk({
+            title: 'Your certificate name',
+            subtitle: 'Write your name as you want it on the certificate / \u0627\u0643\u062a\u0628 \u0627\u0633\u0645\u0643 \u0643\u0645\u0627 \u062a\u0631\u064a\u062f\u0647 \u0639\u0644\u0649 \u0627\u0644\u0634\u0647\u0627\u062f\u0629',
+            placeholder: 'Your name / \u0627\u0633\u0645\u0643',
+            ok: 'Save'
+          }).then(finish);
+        } else {
+          var v = '';
+          try { v = window.prompt('Your name for the certificate', '') || ''; } catch (e) {}
+          finish(v);
+        }
+      });
+    },
+    applyToCard: function (name) {
+      var c = certCard(); if (!c) return false;
+      var ps = c.querySelectorAll('p');
+      for (var i = 0; i < ps.length; i++) {
+        var st = ps[i].getAttribute('style') || '';
+        if (st.indexOf('Jakarta') >= 0) { if ((ps[i].textContent || '').trim() !== name) ps[i].textContent = name; return true; }
+      }
+      return false;
+    }
+  };
+  window.__zCertName = CERTNAME;
+
+  function fixCardText() {
+    var c = certCard(); if (!c) return;
+    var all = c.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      var tx = el.textContent || '';
+      var m = tx.match(/with a result of\s+\d+\s+out of\s+\d+\s*\(\s*\d+\s*%\s*\)/);
+      var foot = tx.indexOf('Internal achievement record') >= 0;
+      if (!m && !foot) continue;
+      var deeper = false;
+      for (var j = 0; j < all.length; j++) {
+        var d = all[j];
+        if (d === el || !el.contains(d)) continue;
+        var dt = d.textContent || '';
+        if ((m && /with a result of\s+\d+\s+out of/.test(dt)) || (foot && dt.indexOf('Internal achievement record') >= 0)) { deeper = true; break; }
+      }
+      if (deeper) continue;
+      if (m) { el.textContent = 'with a result of ' + m[0].match(/\((\d+)\s*%\s*\)/)[1] + '%'; }
+      else if (foot) { el.style.display = 'none'; }
+    }
+  }
+
+  function fixCertifyLine() {
+    var c = certCard(); if (!c) return;
+    var w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      if (n.nodeValue.indexOf('This is to certify that') >= 0) n.nodeValue = n.nodeValue.split('This is to certify that').join('This certificate is proudly presented to');
+      if (n.nodeValue.indexOf('THIS IS TO CERTIFY THAT') >= 0) n.nodeValue = n.nodeValue.split('THIS IS TO CERTIFY THAT').join('THIS CERTIFICATE IS PROUDLY PRESENTED TO');
+    }
+  }
+  var ENCOURAGE = 'Every new level is a new achievement. Every word brings you closer to fluency.';
+  function ensureEncouragement() {
+    var c = certCard(); if (!c) return;
+    if ((c.textContent || '').indexOf(ENCOURAGE) >= 0) return;
+    var p = document.createElement('p');
+    p.textContent = ENCOURAGE;
+    p.setAttribute('style', 'margin:10px 0 0;text-align:center;font-size:12px;font-style:italic;font-weight:600;color:#4ADE80;');
+    c.appendChild(p);
+  }
+
+  function fixCardLayout() {
+    var c = certCard(); if (!c) return;
+    var inner = c.querySelector('div[style*="1px solid"]'); if (!inner || inner.children.length < 3) return;
+    var header = inner.children[0], bottom = inner.children[inner.children.length - 1];
+    header.style.display = 'block'; header.style.textAlign = 'center';
+    var acad = header.children[0], certlbl = header.children[1];
+    if (acad) { acad.style.textAlign = 'center'; }
+    var noP = null;
+    if (certlbl) {
+      certlbl.style.textAlign = 'center'; certlbl.style.marginTop = '10px';
+      var ps = certlbl.querySelectorAll('p');
+      for (var i = 0; i < ps.length; i++) { ps[i].style.textAlign = 'center'; if ((ps[i].textContent || '').indexOf('No.') === 0) noP = ps[i]; }
+    }
+    bottom.style.display = 'block'; bottom.style.textAlign = 'center';
+    var dateBlk = bottom.children[0], sigBlk = bottom.children[1];
+    if (dateBlk) { dateBlk.style.textAlign = 'center'; }
+    if (noP && dateBlk && noP.parentNode !== bottom) {
+      noP.style.textAlign = 'center'; noP.style.marginTop = '6px';
+      bottom.insertBefore(noP, sigBlk || null);
+      dateBlk = bottom.children[0]; sigBlk = bottom.children[bottom.children.length - 1];
+    }
+    if (sigBlk) {
+      sigBlk.style.textAlign = 'center'; sigBlk.style.margin = '10px auto 0';
+      var line = sigBlk.querySelector('div'); if (line) line.style.margin = '8px auto';
+    }
+  }
+
+  function ensureCertExtras() {
+    var c = certCard(); if (!c) return;
+    var v = read(); var lv = v && v.level ? v.level : '';
+    var inner = c.querySelector('div[style*="1px solid"]'); if (!inner || inner.children.length < 3) return;
+    var header = inner.children[0], bottom = inner.children[inner.children.length - 1];
+    /* 1+2. header row: Z logo left, certified stamp right (slightly raised) */
+    if (!header.querySelector('#zx-logo')) {
+      var row = document.createElement('div');
+      row.id = 'zx-logo';
+      row.style.cssText = 'display:flex;align-items:flex-start;justify-content:space-between;margin:0 0 6px';
+      row.innerHTML = '<span style="flex:none">' + ZLOGO.replace('15mm', '34px').replace('15mm', '34px').replace('3mm', '0') + '</span>'
+        + '<span style="flex:none;margin:-6px -4px 0 0">' + ZSTAMP('58px') + '</span>';
+      header.insertBefore(row, header.firstChild);
+    }
+    /* 3. two "The learner can now" lines for this level */
+    var sk = skillsFor(lv);
+    if (sk.length && !inner.querySelector('#zx-skills')) {
+      var box = document.createElement('div');
+      box.id = 'zx-skills';
+      box.style.cssText = 'margin:8px 0 0;text-align:center';
+      box.innerHTML = '<p style="margin:0 0 3px;font-size:10px;font-weight:800;letter-spacing:1.5px;color:#34D399;text-transform:uppercase">The learner can now</p>'
+        + '<p style="margin:2px 0;font-size:12px;color:#C9D1DF">&bull; ' + esc(sk[0]) + '</p>'
+        + '<p style="margin:2px 0;font-size:12px;color:#C9D1DF">&bull; ' + esc(sk[1]) + '</p>';
+      inner.insertBefore(box, bottom);
+    }
+    /* 4. stylized signature mark labeled Zunora English Academy */
+    if (bottom && !inner.querySelector('#zx-sig')) {
+      var sigBlk = bottom.children[bottom.children.length - 1] || bottom;
+      var sig = document.createElement('p');
+      sig.id = 'zx-sig';
+      sig.textContent = 'Zunora English Academy';
+      sig.setAttribute('style', "margin:8px 0 0;font-family:'Segoe Script','Brush Script MT',cursive;font-style:italic;font-size:22px;color:#4ADE80;");
+      sigBlk.insertBefore(sig, sigBlk.firstChild);
+    }
+    /* hide the app's own bold duplicate of the academy name in the signature block */
+    if (bottom) {
+      var sigHost = bottom.children[bottom.children.length - 1] || bottom;
+      var bps = sigHost.querySelectorAll('p');
+      for (var bi = 0; bi < bps.length; bi++) {
+        var bp = bps[bi];
+        if (bp.id !== 'zx-sig' && (bp.textContent || '').trim() === 'Zunora English Academy') bp.style.display = 'none';
+      }
+    }
+  }
+  function applySvgCard() {
+    var c = certCard(); if (!c) return;
+    var v = read(); if (!v || !v.level) return;
+    var score = v.score, total = v.total;
+    if ((!score || !total) && v.pct) { score = v.pct; total = 100; }
+    var at = v.date ? Date.parse(v.date) : 0;
+    var rec = { cefr: v.level, number: v.number, score: Number(score) || 0, total: Number(total) || 0, at: at || Date.now() };
+    var key = [v.name, v.level, rec.number, rec.score, rec.total, rec.at].join('|');
+    var view = c.querySelector('#zx-svgview');
+    if (view && view.getAttribute('data-key') === key) return;
+    var svg = '';
+    try { svg = svgCert(rec, v.name); } catch (e) { return; }
+    svg = svg.replace('<svg ', '<svg style="width:100%;height:auto;display:block" ');
+    if (!view) {
+      if (!document.getElementById('zx-svgcard-css')) {
+        var st = document.createElement('style');
+        st.id = 'zx-svgcard-css';
+        st.textContent = '#zx-card-host{padding:0!important;border:0!important;background:none!important;border-radius:0!important;box-shadow:none!important}'
+          + '#zx-card-host>:not(#zx-svgview){position:absolute!important;left:-10000px!important;top:0!important;width:780px!important}';
+        (document.head || document.documentElement).appendChild(st);
+      }
+      c.id = 'zx-card-host';
+      view = document.createElement('div');
+      view.id = 'zx-svgview';
+      c.insertBefore(view, c.firstChild);
+    }
+    view.setAttribute('data-key', key);
+    view.innerHTML = svg;
+  }
+  function svgCert(record, name) {
+    var FF = "'Plus Jakarta Sans',Arial,Helvetica,sans-serif";
+    var lv = record.cefr || '';
+    var pct = record.total ? Math.round(record.score / record.total * 100) : '';
+    var dstr = '';
+    try { dstr = new Date(record.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) {}
+    var sk = skillsFor(lv);
+    function inner(x) { return x.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''); }
+    function tx(x, y, size, fill, weight, str, ls, style, family) {
+      return '<text x="' + x + '" y="' + y + '" font-family="' + (family || FF) + '" font-size="' + size + '" fill="' + fill + '"' + (weight ? ' font-weight="' + weight + '"' : '') + (ls ? ' letter-spacing="' + ls + '"' : '') + (style ? ' font-style="' + style + '"' : '') + ' text-anchor="middle">' + esc(str) + '</text>';
+    }
+    var o = '<svg xmlns="http://www.w3.org/2000/svg" width="1754" height="2480" viewBox="0 0 1754 2480">'
+      + '<rect width="1754" height="2480" fill="#08120C"/>'
+      + '<rect x="67" y="67" width="1620" height="2346" fill="none" stroke="#2E7D54" stroke-width="22"/>'
+      + '<rect x="87" y="87" width="1580" height="2306" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3"/>'
+      + '<svg x="87" y="87" width="1580" height="651" viewBox="0 0 1000 320" preserveAspectRatio="none">' + inner(ZWAVETOP) + '</svg>'
+      + '<svg x="87" y="2059" width="1580" height="334" viewBox="0 0 1000 200" preserveAspectRatio="none">' + inner(ZWAVEBOT) + '</svg>'
+      + '<svg x="196" y="163" width="92" height="92" viewBox="0 0 256 256"><rect width="256" height="256" rx="66" fill="#18ce79"/><path d="M64 67h128v29l-83 65h83v29H64v-29l83-65H64z" fill="#052218"/><path d="M162 190h30v27l-30-27z" fill="#052218"/></svg>'
+      + '<text x="321" y="203" font-family="' + FF + '" font-size="31" font-weight="800" fill="#4ADE80" letter-spacing="5.6">ZUNORA ENGLISH ACADEMY</text>'
+      + '<text x="321" y="231" font-family="' + FF + '" font-size="25" fill="#9AA5B8">Learn English \u00b7 Arabic support</text>'
+      + '<svg x="1308" y="129" width="250" height="250" viewBox="0 0 200 200">' + inner(ZSTAMP('30mm')) + '</svg>'
+      + tx(877, 540, 26, '#34D399', '800', 'CERTIFICATE OF ACHIEVEMENT', '3.6')
+      + tx(877, 730, 28, '#9AA5B8', null, 'THIS CERTIFICATE IS PROUDLY PRESENTED TO', '7.3')
+      + tx(877, 870, 100, '#FFFFFF', '800', name || 'Zunora English Learner')
+      + '<rect x="694" y="932" width="367" height="7" fill="#4ADE80"/>'
+      + tx(877, 1020, 35, '#C9D1DF', null, 'has successfully completed the final examination of')
+      + tx(877, 1110, 59, '#22C55E', '800', 'CEFR Level ' + lv)
+      + '<text x="877" y="1180" font-family="' + FF + '" font-size="35" fill="#C9D1DF" text-anchor="middle">with a result of <tspan fill="#FFFFFF" font-weight="700">' + esc(String(pct)) + '%</tspan></text>';
+    if (sk.length) {
+      o += tx(877, 1315, 25, '#34D399', '800', 'THE LEARNER CAN NOW', '3.5')
+        + tx(877, 1370, 29, '#C9D1DF', null, '\u2022 ' + sk[0])
+        + tx(877, 1425, 29, '#C9D1DF', null, '\u2022 ' + sk[1]);
+    }
+    o += tx(877, 1740, 22, '#8B95A6', null, 'DATE OF COMPLETION', '3.5')
+      + tx(877, 1788, 31, '#FFFFFF', '700', dstr)
+      + tx(877, 1835, 25, '#9AA5B8', null, 'Certificate No. ' + (record.number || ''))
+      + tx(877, 1925, 59, '#4ADE80', null, 'Zunora English Academy', null, 'italic', "'Segoe Script','Brush Script MT',cursive")
+      + '<rect x="735" y="1953" width="284" height="2" fill="rgba(255,255,255,0.3)"/>'
+      + tx(877, 1990, 22, '#8B95A6', null, 'Zunora English Academy \u00b7 Academic Team')
+      + tx(877, 2180, 29, '#4ADE80', '600', 'Every new level is a new achievement. Every word brings you closer to fluency.', null, 'italic')
+      + '</svg>';
+    return o;
+  }
+  window.__zcertDoc = build;
+  window.__zcertSvg = svgCert;
+  function buildPdf(record, name) {
+    return (async function () {
+      var W = 1754, H = 2480;
+      var svg = svgCert(record, name);
+      var img = new Image();
+      await new Promise(function (res, rej) { img.onload = res; img.onerror = function () { rej(new Error('certificate render failed')); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var g = c.getContext('2d');
+      g.drawImage(img, 0, 0, W, H);
+      var blob = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.92); });
+      var bytes = new Uint8Array(await blob.arrayBuffer());
+      var enc = new TextEncoder(), parts = [], offs = [0], len = 0;
+      function add(x) { var b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; }
+      function obj(n, body) { offs[n] = len; add(n + ' 0 obj\n' + body + '\nendobj\n'); }
+      add('%PDF-1.4\n');
+      obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+      obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+      obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+      offs[4] = len;
+      add('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + W + ' /Height ' + H + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + bytes.length + ' >>\nstream\n');
+      add(bytes); add('\nendstream\nendobj\n');
+      var stream = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+      obj(5, '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream');
+      var xref = len;
+      add('xref\n0 6\n0000000000 65535 f \n');
+      for (var n = 1; n <= 5; n++) add(String(offs[n]).padStart(10, '0') + ' 00000 n \n');
+      add('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
+      var url = URL.createObjectURL(new Blob(parts, { type: 'application/pdf' }));
+      var a = document.createElement('a'); a.href = url; a.download = 'Zunora-English-' + (record.cefr || '') + '-certificate.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+      return true;
+    })();
+  }
+  window.ZunoraCertificatePDF = function (record, name) {
+    function cont(n) {
+      n = n || (name && name !== 'Zunora English Learner' ? name : '');
+      if (n && record) { record.name = n; CERTNAME.syncRecords(n); }
+      return buildPdf(record, n || name);
+    }
+    var n = CERTNAME.get();
+    if (n) return cont(n);
+    return CERTNAME.ask().then(cont);
+  };
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!btn) return;
+    if ((btn.textContent || '').trim().toLowerCase() !== 'print') return;
+    if (!certCard()) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    var w = window.open('', '_blank');
+    function _printWith(nm) {
+      if (nm) CERTNAME.applyToCard(nm);
+      var html = build(); if (!html) { if (w) { try { w.close(); } catch (x) {} } return; }
+      if (!w) return;
+      try {
+        w.document.open(); w.document.write(html); w.document.close();
+        w.focus();
+        setTimeout(function () { try { w.print(); } catch (x) {} }, 500);
+      } catch (x) {}
+    }
+    var _pn = CERTNAME.get();
+    if (_pn) _printWith(_pn);
+    else CERTNAME.ask().then(_printWith);
+  }, true);
+
+  var _certRouteSeen = '';
+  setInterval(function () {
+    var h = location.hash || '';
+    if (h.indexOf('#/certificate/') !== 0) { _certRouteSeen = ''; return; }
+    var nm = CERTNAME.get();
+    if (!nm && _certRouteSeen !== h && certCard()) {
+      _certRouteSeen = h;
+      CERTNAME.ask().then(function (v) {
+        if (v) { CERTNAME.syncRecords(v); CERTNAME.applyToCard(v); }
+      });
+    }
+    if (nm) { CERTNAME.syncRecords(nm); CERTNAME.applyToCard(nm); }
+    fixCardText();
+    fixCertifyLine();
+    applySvgCard();
+  }, 700);
+})();
+
+;
+(function () {
+  /* tablet: keep the home progress card's stat row inside the card */
+  var zcss = document.createElement('style');
+  zcss.textContent = '@media (min-width:700px) and (max-width:1280px){'
+    + '#root section[class*="md:col-span-5"] div[class*="mt-4"][class*="gap-4"]{flex-wrap:wrap;row-gap:8px}'
+    + '#root section[class*="md:col-span-5"] div[class*="mt-4"][class*="gap-4"]>*{min-width:0}'
+    + '#root section[class*="md:col-span-5"] div[class*="mt-4"][class*="gap-4"]>div[class*="min-w-0"]{flex:1 1 100%}'
+    + '#root section[class*="md:col-span-5"] div[class*="mt-4"][class*="gap-4"]>div[class*="relative"]{margin:0 auto}'
+    + '#root section[class*="md:col-span-5"] div[class*="min-w-0"][class*="flex-1"]>div[class*="grid-cols-2"]{grid-template-columns:1fr}'
+    + '#root section[class*="md:col-span-5"] div[class*="grid-cols-2"] p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '}';
+  document.head.appendChild(zcss);
+  var DUP = ['#/levels', '#/tutor', '#/reading', '#/listening', '#/speaking', '#/writing', '#/exams', '#/profile'];
+  function isHome() { var h = location.hash.replace(/^#/, ''); return h === '' || h === '/' || h === '/home'; }
+  function tidy() {
+    if (!isHome()) return;
+    var as = document.querySelectorAll('a[href^="#/"]');
+    for (var i = 0; i < as.length; i++) {
+      var a = as[i];
+      if (DUP.indexOf(a.getAttribute('href')) < 0) continue;
+      if (a.dataset.zHid === '1') continue;
+      var r = a.getBoundingClientRect();
+      if (r.height < 70) continue;
+      var node = a, up = 0;
+      while (node.parentElement && up < 3) {
+        var p = node.parentElement;
+        if ((p.innerText || '').replace(/\s+/g, ' ').trim() !== (a.innerText || '').replace(/\s+/g, ' ').trim()) break;
+        node = p; up++;
+      }
+      node.style.display = 'none';
+      a.dataset.zHid = '1';
+    }
+  }
+  setInterval(tidy, 400);
+  window.addEventListener('hashchange', function () { setTimeout(tidy, 300); });
+})();
+
+;
+(function () {
+  function labelSwap(a, from, to) {
+    var w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT, null);
+    var n;
+    while ((n = w.nextNode())) {
+      if ((n.nodeValue || '').trim() === from) { n.nodeValue = n.nodeValue.replace(from, to); return true; }
+    }
+    return false;
+  }
+  function patch() {
+    var as = document.querySelectorAll('a[href="#/levels"], a[href="#/tutor"], a[href="#/speaking"], a[href="#/library"], a[href="#/practice"]');
+    var groups = {};
+    for (var i = 0; i < as.length; i++) {
+      var p = as[i].parentElement; if (!p) continue;
+      var key = Array.prototype.indexOf.call(document.querySelectorAll('nav, div, header'), p);
+      (groups[key] = groups[key] || []).push(as[i]);
+    }
+    Object.keys(groups).forEach(function (k) {
+      var g = groups[k];
+      var hrefs = g.map(function (a) { return a.getAttribute('href'); });
+      if (hrefs.indexOf('#/levels') < 0 || hrefs.indexOf('#/tutor') < 0 || hrefs.indexOf('#/library') < 0) return;
+      if (g.length < 4 || g.length > 6) return;
+      g.forEach(function (a) {
+        var h = a.getAttribute('href');
+        if (h === '#/levels') { if (a.dataset.zTab !== '1') { labelSwap(a, 'Course', 'Courses'); } }
+        else if (h === '#/tutor') { if (a.dataset.zTab !== '2') { labelSwap(a, 'Tutor', 'AI Tutor'); } }
+        else if (h === '#/speaking') { a.setAttribute('href', '#/practice'); labelSwap(a, 'Speaking', 'Practice'); a.dataset.zTab = '3'; }
+        else if (h === '#/practice') { labelSwap(a, 'Speaking', 'Practice'); a.dataset.zTab = '3'; }
+      });
+      g.forEach(function (a) {
+        if (a.dataset.zTab === '1' || a.dataset.zTab === '2') return;
+        if (a.getAttribute('href') === '#/levels') a.dataset.zTab = '1';
+        if (a.getAttribute('href') === '#/tutor') a.dataset.zTab = '2';
+      });
+    });
+    var act = document.querySelector('a[href="#/practice"]');
+    if (act) {
+      var on = (location.hash || '').indexOf('#/practice') === 0;
+      act.style.color = on ? '#22C55E' : '';
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href="#/practice"]') : null;
+    if (!a) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    location.hash = '#/practice';
+  }, true);
+  setInterval(patch, 350);
+  window.addEventListener('hashchange', function () { setTimeout(patch, 200); });
+})();
+
+;
+(function () {
+  var BG = '#050B08', CARD = '#0B1512', LINE = 'rgba(74,222,128,.28)', TXT = '#EAF7EF', DIM = '#A7C4B4', GREEN = '#22C55E';
+  function avatarSvg() {
+    return '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg>';
+  }
+  var MENU = [
+    ['My Profile', 'Your name, avatar, level, XP and streak.', '#/me', null],
+    ['My Learning Progress', 'Lessons done, XP, streak and study days.', '#/report', null],
+    ['Achievements & Badges', 'Everything you have unlocked so far.', '#/profile', { text: 'Achievements' }],
+    ['My Certificates', 'Level certificates you have earned.', '#/my-certificates', null],
+    ['Weekly Reports', 'Your dated study activity from the last 7 days.', '#/week', null],
+    ['Settings', 'Sound and preview options on this device.', '#/settings', null],
+    ['Help Center', 'Guides, FAQ and how the app works.', '#/help', null],
+    ['Backup & Restore', 'Export or restore your progress file.', '#/help', { id: 'hexp' }],
+    ['About', 'About Zunora English and who made it.', '#/about', null],
+    ['Log Out', 'Leave this device profile.', 'logout', null]
+  ];
+  var root = null;
+  function close() { if (root && root.parentNode) root.parentNode.removeChild(root); root = null; }
+  function open() {
+    close();
+    root = document.createElement('div');
+    root.id = 'z-menu';
+    root.style.cssText = 'position:fixed;inset:0;z-index:2147482500;background:rgba(3,8,5,.72);display:flex;align-items:flex-start;justify-content:center;padding:64px 14px 20px';
+    var sheet = document.createElement('div');
+    sheet.style.cssText = 'width:100%;max-width:420px;background:' + BG + ';border:1px solid ' + LINE + ';border-radius:22px;padding:14px;max-height:88vh;overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;color:' + TXT;
+    var head = document.createElement('div');
+    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:2px 4px 12px';
+    head.innerHTML = '<div style="font-size:15px;font-weight:800">Account</div><div id="z-menu-x" style="font-size:13px;color:' + DIM + ';padding:6px 10px;border:1px solid ' + LINE + ';border-radius:11px">Close</div>';
+    sheet.appendChild(head);
+    MENU.forEach(function (m) {
+      var row = document.createElement('div');
+      row.setAttribute('data-item', m[0]);
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 14px;border:1px solid ' + LINE + ';border-radius:15px;margin-bottom:9px;cursor:pointer;background:' + CARD;
+      row.innerHTML = '<div><div style="font-size:14.5px;font-weight:800">' + m[0] + '</div><div style="font-size:11.5px;color:' + DIM + ';margin-top:3px;line-height:1.4">' + m[1] + '</div></div><div style="color:' + GREEN + ';font-size:17px">&#8250;</div>';
+      row.onclick = function () {
+        close();
+        if (m[2] === 'logout') {
+          try { if (window.zunoraLocal && window.zunoraLocal.auth && window.zunoraLocal.auth.signOut) { window.zunoraLocal.auth.signOut(); location.reload(); return; } } catch (e) {}
+          var bs = document.querySelectorAll('header button');
+          for (var i = 0; i < bs.length; i++) { var al = (bs[i].getAttribute('aria-label') || '') + (bs[i].getAttribute('title') || ''); if (/sign out|logout|log out/i.test(al)) { bs[i].click(); return; } }
+          location.hash = '#/profile';
+          return;
+        }
+        if (m[3]) window.__zScrollTo = m[3];
+        location.hash = m[2];
+      };
+      sheet.appendChild(row);
+    });
+    root.appendChild(sheet);
+    root.addEventListener('click', function (e) { if (e.target === root) close(); });
+    document.body.appendChild(root);
+    var x = document.getElementById('z-menu-x'); if (x) x.onclick = close;
+  }
+  function profileInitial() {
+    try {
+      var u = JSON.parse(localStorage.getItem('zunora-local-profile') || 'null');
+      if (u && u.name) return (String(u.name).trim().charAt(0) || '').toUpperCase();
+    } catch (e) {}
+    return '';
+  }
+  function addHeaderBtn() {
+    var heads = document.querySelectorAll('header');
+    for (var i = 0; i < heads.length; i++) {
+      var h = heads[i];
+      if (h.getBoundingClientRect().height < 30) continue;
+      var row = h.querySelector('div');
+      if (!row) continue;
+      var a = document.getElementById('z-profile-btn');
+      var initial = profileInitial();
+      if (!a) {
+        a = document.createElement('button');
+        a.id = 'z-profile-btn';
+        a.type = 'button';
+        a.setAttribute('aria-label', 'Account menu');
+        a.style.cssText = 'flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(74,222,128,.55);background:rgba(34,197,94,.16);color:#4ADE80;cursor:pointer;font-family:system-ui,sans-serif';
+        a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); open(); };
+        row.insertBefore(a, row.firstChild);
+      }
+      var html = initial ? '<span style="font-size:15px;font-weight:800">' + initial + '</span>' : avatarSvg();
+      if (a.__last !== html) { a.innerHTML = html; a.__last = html; }
+      return;
+    }
+  }
+  function addLibraryCard() {
+    if (document.getElementById('z-profile-card')) return;
+    if ((location.hash || '') !== '#/library') return;
+    var as = document.querySelectorAll('a[href^="#/"]');
+    var host = null;
+    for (var i = 0; i < as.length; i++) { if (as[i].getBoundingClientRect().height < 60) continue; host = as[i].parentElement; }
+    if (!host) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'z-profile-card';
+    wrap.innerHTML = '<a href="#/profile" style="display:block;text-decoration:none;color:inherit"><div style="background:#0B1512;border:1px solid rgba(74,222,128,.28);border-radius:18px;padding:16px;margin-bottom:12px">'
+      + '<div style="width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:rgba(34,197,94,.14);color:#22C55E;margin-bottom:12px">' + avatarSvg() + '</div>'
+      + '<div style="font-size:16px;font-weight:800;color:#EAF7EF">My profile &amp; achievements</div>'
+      + '<div style="font-size:12.5px;color:#A7C4B4;line-height:1.5;margin-top:5px">Your local profile name, progress and achievements.</div>'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><div style="font-size:11.5px;color:#A7C4B4">All levels</div><div style="font-size:12px;font-weight:800;color:#22C55E">Open &#8594;</div></div></div></a>';
+    host.parentElement.insertBefore(wrap, host.nextSibling);
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('#z-profile-card a') : null;
+    if (!a) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    location.hash = '#/profile';
+  }, true);
+  setInterval(function () { addHeaderBtn(); addLibraryCard(); }, 400);
+  window.addEventListener('hashchange', function () { setTimeout(function () { addHeaderBtn(); addLibraryCard(); }, 300); });
+})();
+
+;
+(function () {
+  var BG = '#050B08', CARD = '#0B1512', LINE = 'rgba(74,222,128,.28)', TXT = '#EAF7EF', DIM = '#A7C4B4', GREEN = '#22C55E', GOLD = '#FDE047';
+  var root = null;
+  function el(t, css, html) { var d = document.createElement(t); if (css) d.style.cssText = css; if (html != null) d.innerHTML = html; return d; }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function unmount() { if (root && root.parentNode) root.parentNode.removeChild(root); root = null; }
+  function storeKey() {
+    var u = null; try { u = JSON.parse(localStorage.getItem('zunora-local-profile') || 'null'); } catch (e) {}
+    return u && u.id ? 'english-sahla-cache-v2:' + u.id : 'english-sahla-guest-v2';
+  }
+  function readState() { try { return JSON.parse(localStorage.getItem(storeKey()) || '{}') || {}; } catch (e) { return {}; } }
+  function profile() { try { return JSON.parse(localStorage.getItem('zunora-local-profile') || 'null'); } catch (e) { return null; } }
+  function avatarSvg(sz) { return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg>'; }
+  function shell(title) {
+    unmount();
+    root = el('div', 'position:fixed;top:0;left:0;right:0;height:calc(100vh - 62px);z-index:2147482000;background:' + BG + ';color:' + TXT + ';overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;-webkit-overflow-scrolling:touch');
+    root.id = 'ex-menu-page';
+    var head = el('div', 'position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 14px 10px;background:' + BG + ';border-bottom:1px solid rgba(74,222,128,.12)');
+    var back = el('button', 'display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-size:18px', '&#8592;');
+    back.onclick = function () { unmount(); location.hash = '#/home'; };
+    head.appendChild(back);
+    head.appendChild(el('div', 'font-size:17px;font-weight:800', esc(title)));
+    root.appendChild(head);
+    var body = el('div', 'padding:14px 14px 40px;max-width:520px;margin:0 auto');
+    root.appendChild(body);
+    document.body.appendChild(root);
+    return body;
+  }
+  function card(html) { return '<div style="background:' + CARD + ';border:1px solid ' + LINE + ';border-radius:18px;padding:16px;margin-bottom:12px">' + html + '</div>'; }
+  function fmtDate(ts) { try { return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+  function currentLevel(st) {
+    var order = ['c1', 'b2', 'b1', 'a2', 'a1'];
+    for (var i = 0; i < order.length; i++) { if (st.exams && st.exams[order[i]] && st.exams[order[i]].passed) return order[i].toUpperCase(); }
+    if (st.placement && st.placement.suggested) return String(st.placement.suggested).toUpperCase();
+    return 'A1';
+  }
+  function me() {
+    var st = readState(), p = profile();
+    var name = p && p.name ? p.name : 'Guest learner';
+    var initial = p && p.name ? String(p.name).trim().charAt(0).toUpperCase() : '';
+    var b = shell('My Profile');
+    b.innerHTML = '<div style="text-align:center;padding:18px 0 6px">'
+      + '<div style="width:84px;height:84px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;background:rgba(34,197,94,.16);border:2px solid rgba(74,222,128,.55);color:#4ADE80;font-size:34px;font-weight:800">' + (initial ? esc(initial) : avatarSvg(36)) + '</div>'
+      + '<div style="font-size:20px;font-weight:800">' + esc(name) + '</div>'
+      + '<div style="font-size:12.5px;color:' + DIM + ';margin-top:4px">' + (p ? 'Local profile on this device' : 'Guest - progress saved on this device only') + '</div></div>'
+      + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0">'
+      + card('<div style="font-size:11px;color:' + DIM + '">Level</div><div style="font-size:20px;font-weight:800;color:' + GREEN + '">' + esc(currentLevel(st)) + '</div>')
+      .replace('margin-bottom:12px', 'margin-bottom:0')
+      + card('<div style="font-size:11px;color:' + DIM + '">XP</div><div style="font-size:20px;font-weight:800">' + (st.xp || 0) + '</div>').replace('margin-bottom:12px', 'margin-bottom:0')
+      + card('<div style="font-size:11px;color:' + DIM + '">Streak</div><div style="font-size:20px;font-weight:800">' + (st.streak || 0) + ' d</div>').replace('margin-bottom:12px', 'margin-bottom:0')
+      + '</div>'
+      + '<button id="ex-me-edit" style="width:100%;padding:13px;border-radius:14px;border:0;background:' + GREEN + ';color:#04140B;font-weight:800;font-size:14.5px">' + (p ? 'Edit my name' : 'Create my local profile') + '</button>'
+      + '<div style="font-size:11.5px;color:' + DIM + ';line-height:1.6;margin-top:12px">Your name stays on this device. Nothing is sent anywhere.</div>';
+    document.getElementById('ex-me-edit').onclick = function () {
+      var cur = p && p.name ? p.name : '';
+      var n = prompt('Your name', cur);
+      if (!n || !n.trim()) return;
+      var profiles = {}; try { profiles = JSON.parse(localStorage.getItem('zunora-local-profiles') || '{}'); } catch (e) {}
+      var id = profiles[n.trim()] || (p && p.id) || ('local-' + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())));
+      profiles[n.trim()] = id;
+      localStorage.setItem('zunora-local-profiles', JSON.stringify(profiles));
+      localStorage.setItem('zunora-local-profile', JSON.stringify({ id: id, name: n.trim(), email: '', isLocal: true }));
+      location.reload();
+    };
+  }
+  function certs() {
+    var st = readState();
+    var map = st.certificates || {};
+    var ids = Object.keys(map);
+    var b = shell('My Certificates');
+    if (!ids.length) {
+      b.innerHTML = '<div style="text-align:center;padding:30px 10px"><div style="font-size:40px">&#127891;</div>'
+        + '<div style="font-size:17px;font-weight:800;margin:10px 0 6px">No certificates yet</div>'
+        + '<div style="font-size:13px;color:' + DIM + ';line-height:1.6;margin-bottom:18px">Pass a level final exam with 70% or more to earn its certificate.</div>'
+        + '<a href="#/exams" style="display:block;padding:13px;border-radius:14px;background:' + GREEN + ';color:#04140B;font-weight:800;text-decoration:none">Go to exams</a></div>';
+      return;
+    }
+    b.innerHTML = '<div style="font-size:12.5px;color:' + DIM + ';line-height:1.6;margin-bottom:14px">' + ids.length + ' certificate' + (ids.length === 1 ? '' : 's') + ' earned. Tap one to view or download it.</div>';
+    ids.sort().forEach(function (id) {
+      var c = map[id];
+      var a = el('a', 'display:block;text-decoration:none;color:' + TXT);
+      a.href = '#/certificate/' + id;
+      a.innerHTML = card('<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div>'
+        + '<div style="font-size:16px;font-weight:800;color:' + GREEN + '">CEFR Level ' + esc(c.cefr) + '</div>'
+        + '<div style="font-size:12px;color:' + DIM + ';margin-top:4px">Score ' + c.score + ' / ' + c.total + ' &middot; ' + fmtDate(c.at) + '</div>'
+        + '<div style="font-size:11px;color:' + DIM + ';margin-top:2px">No. ' + esc(c.number) + '</div></div>'
+        + '<div style="font-size:22px">&#127891;</div></div>').replace('margin-bottom:12px', 'margin-bottom:10px');
+      b.appendChild(a);
+    });
+  }
+  function week() {
+    var st = readState();
+    var now = Date.now(), wk = 7 * 24 * 3600 * 1000;
+    var ex = st.exams || {}, certs = st.certificates || {};
+    var examW = 0, certW = 0;
+    Object.keys(ex).forEach(function (k) { if (ex[k] && ex[k].at && now - ex[k].at < wk) examW++; });
+    Object.keys(certs).forEach(function (k) { if (certs[k] && certs[k].at && now - certs[k].at < wk) certW++; });
+    var plan = {}; try { plan = JSON.parse(localStorage.getItem('zunora-plan-done') || '{}'); } catch (e) {}
+    var planDone = Object.keys(plan).filter(function (k) { return plan[k]; }).length;
+    var b = shell('Weekly Reports');
+    b.innerHTML = '<div style="font-size:12.5px;color:' + DIM + ';line-height:1.6;margin-bottom:14px">The last 7 days on this device, from records that carry a date.</div>'
+      + card('<div style="font-size:12px;color:' + DIM + '">Current streak</div><div style="font-size:26px;font-weight:800">' + (st.streak || 0) + ' days</div><div style="font-size:11.5px;color:' + DIM + ';margin-top:3px">Best: ' + (st.bestStreak || 0) + ' days</div>')
+      + card('<div style="font-size:12px;color:' + DIM + '">Total XP</div><div style="font-size:26px;font-weight:800">' + (st.xp || 0) + '</div>')
+      + card('<div style="font-size:12px;color:' + DIM + '">Exams taken this week</div><div style="font-size:26px;font-weight:800">' + examW + '</div>')
+      + card('<div style="font-size:12px;color:' + DIM + '">Certificates earned this week</div><div style="font-size:26px;font-weight:800">' + certW + '</div>')
+      + card('<div style="font-size:12px;color:' + DIM + '">Study plan days done</div><div style="font-size:26px;font-weight:800">' + planDone + ' / 7</div>')
+      + '<div style="font-size:11.5px;color:' + DIM + ';line-height:1.65">Lessons, XP and achievements live in the app profile. Dated exam and certificate records make up this weekly view.</div>';
+  }
+  var ICONS = { 'First Step': '&#128099;', 'Steady Learner': '&#128216;', 'Persistent': '&#128170;', '100 XP': '&#9889;', '500 XP': '&#127775;', 'Course Star': '&#127941;', 'Three in a Row': '&#128293;', 'Full Week': '&#128197;', 'A Whole Month': '&#128198;', 'Flawless': '&#128175;', 'A1 Complete': '&#127793;', 'A2 Complete': '&#9752;', 'B1 Complete': '&#127795;', 'B2 Complete': '&#128640;', 'C1 Complete': '&#127956;', 'First Text': '&#128214;', 'Bookworm': '&#128218;', 'Trained Ear': '&#128066;', 'Sharp Listener': '&#127911;', 'Full Library': '&#127963;', 'First Conversation': '&#128172;', 'First Draft': '&#9997;', 'Regular Writer': '&#128221;', 'Level Found': '&#129517;', 'A1 Certificate': '&#128220;', 'A2 Certificate': '&#127894;', 'B1 Certificate': '&#127942;', 'B2 Certificate': '&#128160;', 'C1 Certificate': '&#128142;' };
+  function patchBadges() {
+    var spans = document.querySelectorAll('span.grid.h-9.w-9.rounded-xl');
+    for (var i = 0; i < spans.length; i++) {
+      var s = spans[i];
+      if (s.textContent.trim() !== '') continue;
+      var row = s.parentElement; if (!row) continue;
+      var titleEl = row.children[1] ? row.children[1].querySelector('p') : null;
+      var title = titleEl ? titleEl.textContent.trim() : (row.innerText || '').split('\n')[0].trim();
+      if (ICONS[title]) { s.innerHTML = ICONS[title]; s.style.filter = 'none'; s.style.fontFamily = "'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif"; }
+    }
+  }
+  function afterNav() {
+    var spec = window.__zScrollTo;
+    if (!spec) return;
+    window.__zScrollTo = null;
+    setTimeout(function () {
+      if (spec.text) {
+        var all = document.querySelectorAll('p, h1, h2, h3, div');
+        for (var i = 0; i < all.length; i++) {
+          if ((all[i].textContent || '').trim() === spec.text && all[i].children.length <= 2) { all[i].scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); return; }
+        }
+      }
+      if (spec.id) { var t = document.getElementById(spec.id); if (t) { t.scrollIntoView({ block: 'center' }); } }
+    }, 900);
+  }
+  var FOUNDER = 'Menna Adel Allam';
+  function about() {
+    var b = shell('About');
+    function h(t) { return '<div style="font-size:15px;font-weight:800;color:' + GREEN + ';margin-bottom:8px">' + t + '</div>'; }
+    function p(t) { return '<div style="font-size:13.5px;line-height:1.7;color:' + TXT + '">' + t + '</div>'; }
+    var offer = ['Structured English courses from A1 to C1.', 'Grammar lessons and vocabulary building.', 'Listening and pronunciation practice.', 'Speaking and reading activities.', 'Writing exercises and AI-powered feedback.', 'Interactive challenges and progress tracking.'];
+    var values = [['Confidence', 'Believe in your ability to communicate.'], ['Growth', 'Improve a little every day.'], ['Consistency', 'Keep learning and never give up.'], ['Creativity', 'Make learning interesting and inspiring.'], ['Excellence', 'Always aim for better.']];
+    b.innerHTML = '<div style="text-align:center;padding:20px 0 12px">'
+      + '<div style="font-size:22px;font-weight:800">About Zunora English</div>'
+      + '<div style="font-size:13px;color:' + GREEN + ';margin-top:5px;font-weight:600">Learn English. Speak with Confidence.</div></div>'
+      + card(h('About Us') + p('Zunora English is a learning platform designed to help learners improve their English skills step by step, from beginner to advanced levels.') + '<div style="height:8px"></div>' + p('Our goal is to make learning English simple, enjoyable, practical, and accessible to everyone.'))
+      + card(h('Our Vision') + p('To create a world where everyone feels confident expressing themselves in English and has the opportunity to achieve their goals.'))
+      + card(h('Our Mission') + p('To provide an effective and enjoyable learning experience through structured lessons, interactive activities, and smart learning tools.'))
+      + card(h('What We Offer') + offer.map(function (o) { return '<div style="display:flex;gap:9px;font-size:13.5px;line-height:1.75;color:' + TXT + '"><span style="color:' + GREEN + '">&bull;</span><span>' + o + '</span></div>'; }).join(''))
+      + card(h('Our Values') + values.map(function (v) { return '<div style="font-size:13.5px;line-height:1.8;color:' + TXT + '"><span style="font-weight:800;color:' + GREEN + '">' + v[0] + ':</span> ' + v[1] + '</div>'; }).join(''))
+      + card(h('A Message from the Founder')
+        + '<div style="font-size:13.5px;line-height:1.8;color:' + TXT + ';font-style:italic;border-left:3px solid ' + GREEN + ';padding-left:12px">"Every great journey begins with a dream.<br>Zunora was created with a simple belief: learning English should be an inspiring journey, not a difficult challenge.<br>I hope Zunora becomes a place where learners discover their potential, build confidence, and open new doors to opportunities.<br>Thank you for being part of this journey."</div>'
+        + '<div style="margin-top:12px;font-size:15px;font-weight:800">Menna Adel Allam</div>'
+        + '<div style="font-size:12px;color:' + GREEN + ';font-weight:600;margin-top:2px">Founder of Zunora English</div>')
+      + '<div style="text-align:center;margin-top:20px;font-size:12.5px;color:' + DIM + '">Your journey starts here. Your confidence grows with every step.</div>'
+      + '<div style="text-align:center;margin-top:8px;font-size:11.5px;color:' + DIM + '">&copy; Zunora English. All rights reserved.</div>';
+  }
+  var ROUTES = { '#/me': me, '#/my-certificates': certs, '#/week': week, '#/about': about };
+  function route() {
+    var h = (location.hash || '').split('?')[0];
+    if (ROUTES[h]) { ROUTES[h](); return; }
+    if (root) unmount();
+    afterNav();
+  }
+  window.addEventListener('hashchange', route);
+  var _lh = location.hash;
+  setInterval(function () { if (location.hash !== _lh) { _lh = location.hash; route(); } }, 250);
+  setInterval(patchBadges, 800);
+  setTimeout(route, 900);
+})();
