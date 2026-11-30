@@ -1,0 +1,255 @@
+/* Zunora English - Zun Coach (test build): Mistake Radar + Practice from My Mistakes.
+   Reads the two existing mistake stores (grammar/sounds notebook and Practice Zone notebook) READ-ONLY.
+   No network, no AI: every number and question comes from a mistake the learner actually recorded.
+   Only own storage: zunora-coach-drills-v1 (drill results). */
+(function () {
+  if (window.__zunoraCoach) return;
+  window.__zunoraCoach = true;
+  var DRILL_KEY = 'zunora-coach-drills-v1';
+  var BG = '#050B08', CARD = '#0B1512', LINE = 'rgba(74,222,128,.28)', TXT = '#EAF7EF', DIM = '#A7C4B4', GREEN = '#22C55E', RED = '#F87171', GOLD = '#FDE047';
+  var root = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function el(tag, css, html) { var d = document.createElement(tag); if (css) d.style.cssText = css; if (html != null) d.innerHTML = html; return d; }
+  function uid() { try { return localStorage.getItem('__whacka_user_id') || 'guest'; } catch (e) { return 'guest'; } }
+  function isAr(s) { return /[\u0600-\u06FF]/.test(String(s || '')); }
+  function norm(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function fill(q, opt) { q = String(q || ''); return q.indexOf('___') >= 0 ? q.replace('___', opt) : q + ' \u2192 ' + opt; }
+  function readJSON(key, dflt) { try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : dflt; } catch (e) { return dflt; } }
+
+  /* ---------- read the existing notebooks (READ ONLY) ---------- */
+  function collect() {
+    var recs = [], seen = {};
+    var gram = window.ZUNORA_GRAMMAR || [];
+    var pron = window.__zunoraPron || [];
+    function add(r) {
+      var k = norm(r.qtext);
+      if (!k) return;
+      if (seen[k]) { var o = seen[k]; o.open = o.open || r.open; if (r.at > o.at) o.at = r.at; if (!o.wrongText && r.wrongText) { o.wrongText = r.wrongText; } return; }
+      seen[k] = r; recs.push(r);
+    }
+    var gm = readJSON('zunora-mistakes-v1-' + uid(), []);
+    if (Object.prototype.toString.call(gm) !== '[object Array]') gm = [];
+    gm.forEach(function (m) {
+      if (!m) return;
+      var B = (m.bank === 'pron') ? pron : gram;
+      var t = B && B[m.topic]; var q = t && t.quiz && t.quiz[m.qi];
+      if (!q || !q.o) return;
+      var ci = q.a != null ? q.a : q.c;
+      if (ci == null || q.o[ci] == null) return;
+      var wt = (typeof m.wrong === 'number' && q.o[m.wrong] != null && m.wrong !== ci) ? String(q.o[m.wrong]) : '';
+      add({ ruleKey: (m.bank === 'pron' ? 'p:' : 'g:') + t.id, t: t, qtext: q.q, options: q.o.slice(), ci: ci, wrongText: wt, correctText: String(q.o[ci]), why: q.why || '', at: m.last || 0, open: !m.graduated });
+    });
+    var pm = readJSON('zunora-practice-mistakes', []);
+    if (Object.prototype.toString.call(pm) !== '[object Array]') pm = [];
+    pm.forEach(function (p) {
+      if (!p || !p.q || !p.correct) return;
+      var t = null, q = null;
+      for (var i = 0; i < gram.length && !t; i++) { if (norm(gram[i].title) === norm(p.topic)) t = gram[i]; }
+      if (t && t.quiz) { for (var j = 0; j < t.quiz.length; j++) { if (norm(t.quiz[j].q) === norm(p.q)) { q = t.quiz[j]; break; } } }
+      var options, ci;
+      if (q && q.o) { options = q.o.slice(); ci = q.a != null ? q.a : q.c; if (options[ci] == null) { q = null; } }
+      if (!q) {
+        options = [String(p.correct)]; if (p.chosen && String(p.chosen) !== String(p.correct)) options.push(String(p.chosen)); ci = 0;
+      }
+      add({ ruleKey: t ? 'g:' + t.id : 'z:' + p.topic, t: t, topicTitle: p.topic, qtext: p.q, options: options, ci: ci, wrongText: (p.chosen && String(p.chosen) !== String(p.correct)) ? String(p.chosen) : '', correctText: String(p.correct), why: p.why || '', at: p.at || 0, open: true });
+    });
+    return recs;
+  }
+  function rules(recs) {
+    var map = {}, list = [];
+    recs.forEach(function (r) {
+      var g = map[r.ruleKey];
+      if (!g) { g = map[r.ruleKey] = { key: r.ruleKey, t: r.t, title: r.t ? r.t.title : (r.topicTitle || 'Practice'), level: r.t ? r.t.level : '', recs: [], open: 0, last: 0 }; list.push(g); }
+      g.recs.push(r); if (r.open) g.open++; if (r.at > g.last) g.last = r.at;
+    });
+    list.sort(function (a, b) { return (b.open - a.open) || (b.recs.length - a.recs.length) || (b.last - a.last); });
+    return list;
+  }
+
+  /* ---------- own storage: drill results ---------- */
+  function loadRuns() { var o = readJSON(DRILL_KEY, {}); if (!o || typeof o !== 'object' || Object.prototype.toString.call(o) === '[object Array]') o = {}; return o; }
+  function userRuns() { var o = loadRuns(); var a = o[uid()]; return Object.prototype.toString.call(a) === '[object Array]' ? a : []; }
+  function saveRun(run) {
+    var o = loadRuns(); var a = userRuns(); a.unshift(run); o[uid()] = a.slice(0, 30);
+    try { localStorage.setItem(DRILL_KEY, JSON.stringify(o)); } catch (e) {}
+  }
+  function fmtDate(t) { try { var d = new Date(t); return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+
+  /* ---------- UI shell ---------- */
+  function close() { if (root && root.parentNode) root.parentNode.removeChild(root); root = null; }
+  function shell(title, backHash) {
+    close();
+    root = el('div', 'position:fixed;top:0;left:0;right:0;bottom:calc(72px + env(safe-area-inset-bottom, 0px));z-index:2147482100;background:' + BG + ';color:' + TXT + ';overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;-webkit-overflow-scrolling:touch');
+    root.id = 'zc-root';
+    var head = el('div', 'position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 14px 10px;background:' + BG + ';border-bottom:1px solid rgba(74,222,128,.12)');
+    var back = el('button', 'display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-size:18px', '&#8592;');
+    back.id = 'zc-back';
+    back.onclick = function () { location.hash = backHash || '#/notebook'; };
+    head.appendChild(back);
+    head.appendChild(el('div', 'font-size:17px;font-weight:800', esc(title)));
+    root.appendChild(head);
+    var body = el('div', 'padding:14px 14px 40px;max-width:520px;margin:0 auto');
+    root.appendChild(body);
+    document.body.appendChild(root);
+    return body;
+  }
+  function card(html, extra) { return '<div style="background:' + CARD + ';border:1px solid ' + LINE + ';border-radius:18px;padding:16px;margin-bottom:12px;' + (extra || '') + '">' + html + '</div>'; }
+  function arBlock(text, color) { if (!text) return ''; return '<div dir="' + (isAr(text) ? 'rtl' : 'ltr') + '" style="font-size:13px;line-height:1.7;color:' + (color || TXT) + ';text-align:' + (isAr(text) ? 'right' : 'left') + '">' + esc(text) + '</div>'; }
+  function lvlBadge(l) { return l ? '<span style="font-size:11px;font-weight:800;color:#04140B;background:' + GREEN + ';border-radius:8px;padding:2px 8px">' + esc(l) + '</span>' : ''; }
+
+  /* ---------- Mistake Radar ---------- */
+  function radar() {
+    var recs = collect(), rs = rules(recs);
+    var body = shell('Zun Coach', '#/notebook');
+    body.innerHTML = '<div style="font-size:12.5px;color:' + DIM + ';line-height:1.6;margin-bottom:14px">Mistake Radar reads only the mistakes saved in your Mistake Notebook. Nothing is guessed and nothing leaves this device.</div>';
+    if (!recs.length) {
+      body.insertAdjacentHTML('beforeend', card('<div id="zc-empty" style="font-size:14px;font-weight:800;margin-bottom:6px">No mistakes recorded yet</div><div style="font-size:12.5px;color:' + DIM + ';line-height:1.6;margin-bottom:12px">Do a Practice Zone or Grammar quiz first. Every wrong answer is saved, and then Zun can show you what to fix.</div><a href="#/practice" style="display:block;text-align:center;padding:12px;border-radius:13px;border:1px solid ' + LINE + ';color:' + TXT + ';font-weight:700;font-size:14px;text-decoration:none">Open Practice Zone</a>'));
+      body.insertAdjacentHTML('beforeend', '<button id="zc-start" disabled style="width:100%;padding:13px;border-radius:13px;border:1px solid ' + LINE + ';background:transparent;color:' + DIM + ';font-weight:800;font-size:14px;opacity:.5">Practice from my mistakes (0 questions)</button>');
+      runsBlock(body);
+      return;
+    }
+    var openN = recs.filter(function (r) { return r.open; }).length;
+    body.insertAdjacentHTML('beforeend', card('<div id="zc-summary" style="font-size:13.5px;line-height:1.6"><b>' + recs.length + '</b> mistake' + (recs.length === 1 ? '' : 's') + ' recorded &middot; <b>' + openN + '</b> still open &middot; <b>' + rs.length + '</b> rule' + (rs.length === 1 ? '' : 's') + '</div>'));
+    var top = rs.slice(0, 3);
+    body.insertAdjacentHTML('beforeend', '<div style="font-size:11.5px;letter-spacing:.09em;color:' + GREEN + ';font-weight:800;margin:4px 0 8px">' + (rs.length < 3 ? 'RULES WITH MISTAKES (' + rs.length + ')' : 'YOUR TOP 3 REPEATED RULES') + '</div>');
+    top.forEach(function (g, i) {
+      var latest = g.recs.slice().sort(function (a, b) { return b.at - a.at; })[0];
+      var h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><div style="font-size:15px;font-weight:800">' + (i + 1) + '. ' + esc(g.title) + '</div>' + lvlBadge(g.level) + '</div>'
+        + '<div class="zc-count" style="font-size:12px;color:' + DIM + ';margin-bottom:10px">' + g.recs.length + ' mistake' + (g.recs.length === 1 ? '' : 's') + ' on this rule &middot; ' + g.open + ' open</div>';
+      var ruleAr = g.t ? (g.t.arx || g.t.ar || '') : '';
+      if (ruleAr) h += '<div style="font-size:11px;color:' + GREEN + ';font-weight:800;margin-bottom:3px">\u0627\u0644\u0642\u0627\u0639\u062f\u0629</div>' + arBlock(ruleAr) + '<div style="height:10px"></div>';
+      if (latest.why) h += '<div style="font-size:11px;color:' + GREEN + ';font-weight:800;margin-bottom:3px">\u0644\u064a\u0647 \u0627\u0644\u063a\u0644\u0637\u061f</div>' + arBlock(latest.why, DIM) + '<div style="height:10px"></div>';
+      if (latest.wrongText) h += '<div class="zc-wrong" style="font-size:13px;color:' + RED + ';margin-bottom:5px">\u2717 Your answer: ' + esc(fill(latest.qtext, latest.wrongText)) + '</div>';
+      h += '<div class="zc-right" style="font-size:13px;color:' + GREEN + ';margin-bottom:5px">\u2713 Correct: ' + esc(fill(latest.qtext, latest.correctText)) + '</div>';
+      if (g.t && g.t.examples && g.t.examples[0]) h += '<div style="font-size:12px;color:' + DIM + ';margin-top:8px">Lesson example: ' + esc(g.t.examples[0][0]) + (g.t.examples[0][1] ? ' <span dir="rtl">(' + esc(g.t.examples[0][1]) + ')</span>' : '') + '</div>';
+      body.insertAdjacentHTML('beforeend', card(h, '').replace('<div style="background', '<div class="zc-rule" style="background'));
+    });
+    var n = Math.min(10, recs.length);
+    body.insertAdjacentHTML('beforeend', '<button id="zc-start" style="width:100%;padding:13px;border-radius:13px;border:none;background:' + GREEN + ';color:#04140B;font-weight:800;font-size:14.5px;margin-bottom:12px">Practice from my mistakes (' + n + ' question' + (n === 1 ? '' : 's') + ')</button>');
+    var st = document.getElementById('zc-start'); if (st) st.onclick = function () { location.hash = '#/coach/drill'; };
+    runsBlock(body);
+  }
+  function runsBlock(body) {
+    var runs = userRuns();
+    if (!runs.length) return;
+    var h = '<div style="font-size:14px;font-weight:800;margin-bottom:8px">Your practice history</div>';
+    runs.slice(0, 5).forEach(function (r) {
+      h += '<div class="zc-run" style="display:flex;justify-content:space-between;font-size:12.5px;padding:6px 0;border-top:1px solid ' + LINE + '"><span style="color:' + DIM + '">' + esc(fmtDate(r.at)) + '</span><span style="font-weight:800;color:' + (r.correct === r.total ? GREEN : TXT) + '">' + r.correct + ' / ' + r.total + '</span></div>';
+    });
+    body.insertAdjacentHTML('beforeend', card(h));
+  }
+
+  /* ---------- Practice from My Mistakes ---------- */
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function buildDrill() {
+    var recs = collect();
+    recs.sort(function (a, b) { return ((b.open ? 1 : 0) - (a.open ? 1 : 0)) || (b.at - a.at); });
+    recs = recs.slice(0, 10);
+    var sentenceTurn = false;
+    return recs.map(function (r) {
+      var canSentence = r.qtext.indexOf('___') >= 0 && r.wrongText && r.correctText;
+      var item = { rec: r };
+      if (canSentence && sentenceTurn) {
+        item.format = 'sentence';
+        var pair = shuffle([{ text: fill(r.qtext, r.wrongText), ok: false }, { text: fill(r.qtext, r.correctText), ok: true }]);
+        item.prompt = 'Which sentence is correct?';
+        item.options = pair.map(function (p) { return p.text; });
+        item.ci = pair[0].ok ? 0 : 1;
+      } else {
+        item.format = 'choose';
+        var idx = r.options.map(function (o, i) { return { text: String(o), ok: i === r.ci }; });
+        idx = shuffle(idx);
+        item.prompt = r.qtext;
+        item.options = idx.map(function (p) { return p.text; });
+        item.ci = 0; for (var k = 0; k < idx.length; k++) if (idx[k].ok) item.ci = k;
+      }
+      if (canSentence) sentenceTurn = !sentenceTurn;
+      return item;
+    });
+  }
+  function drill() {
+    var items = buildDrill();
+    var body = shell('Practice from my mistakes', '#/coach');
+    if (!items.length) {
+      body.innerHTML = card('<div id="zc-empty" style="font-size:14px;font-weight:800;margin-bottom:6px">No mistakes to practice yet</div><div style="font-size:12.5px;color:' + DIM + ';line-height:1.6">Record some mistakes in Practice Zone or Grammar first. This practice is built only from them.</div>');
+      return;
+    }
+    var state = { i: 0, correct: 0, by: {}, saved: false };
+    function show() {
+      var it = items[state.i];
+      var h = '<div style="font-size:12px;color:' + DIM + ';margin-bottom:8px">Question ' + (state.i + 1) + ' of ' + items.length + (items.length < 10 ? ' &middot; you have ' + items.length + ' recorded mistake' + (items.length === 1 ? '' : 's') + ', so this practice has ' + items.length : '') + '</div>'
+        + '<div id="zc-q" style="font-size:12px;color:' + GREEN + ';font-weight:800;margin-bottom:6px">' + esc(it.rec.t ? it.rec.t.title : (it.rec.topicTitle || '')) + '</div>'
+        + '<div style="font-size:16px;font-weight:700;line-height:1.5;margin-bottom:14px">' + esc(it.prompt) + '</div><div id="zc-opts"></div><div id="zc-fb"></div>';
+      body.innerHTML = card(h);
+      var box = document.getElementById('zc-opts');
+      it.options.forEach(function (o, k) {
+        var b = el('button', 'display:block;width:100%;text-align:left;padding:13px;margin-bottom:9px;border-radius:13px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-size:14.5px;font-weight:600', esc(o));
+        b.className = 'zc-opt'; b.setAttribute('data-k', k);
+        b.onclick = function () { answer(k); };
+        box.appendChild(b);
+      });
+    }
+    function answer(k) {
+      var it = items[state.i], ok = k === it.ci;
+      var opts = document.querySelectorAll('.zc-opt');
+      for (var n = 0; n < opts.length; n++) {
+        opts[n].onclick = null;
+        if (n === it.ci) opts[n].style.cssText += ';border-color:' + GREEN + ';background:rgba(34,197,94,.16)';
+        else if (n === k) opts[n].style.cssText += ';border-color:' + RED + ';background:rgba(248,113,113,.14)';
+      }
+      var t = it.rec.t, key = it.rec.t ? it.rec.t.title : (it.rec.topicTitle || 'Practice');
+      if (!state.by[key]) state.by[key] = [0, 0];
+      state.by[key][1]++; if (ok) { state.correct++; state.by[key][0]++; }
+      var fb = '<div style="font-weight:800;color:' + (ok ? GREEN : RED) + ';margin:4px 0 6px">' + (ok ? 'Correct' : 'Not quite. The answer is: ' + esc(it.options[it.ci])) + '</div>' + arBlock(it.rec.why, DIM);
+      var ar = t ? (t.arx || '') : '';
+      if (ar && (!it.rec.why || !isAr(it.rec.why))) fb += '<div style="height:6px"></div>' + arBlock(ar, DIM);
+      var last = state.i === items.length - 1;
+      fb += '<button id="zc-next" style="width:100%;margin-top:12px;padding:12px;border-radius:13px;border:none;background:' + GREEN + ';color:#04140B;font-weight:800;font-size:14px">' + (last ? 'See results' : 'Next question') + '</button>';
+      document.getElementById('zc-fb').innerHTML = fb;
+      document.getElementById('zc-next').onclick = function () { if (last) finish(); else { state.i++; show(); } };
+    }
+    function finish() {
+      if (!state.saved) { state.saved = true; saveRun({ at: Date.now(), total: items.length, correct: state.correct, rules: state.by }); }
+      var h = '<div id="zc-result" style="font-size:26px;font-weight:800;color:' + (state.correct === items.length ? GREEN : GOLD) + ';margin-bottom:4px">' + state.correct + ' / ' + items.length + '</div><div style="font-size:13px;color:' + DIM + ';margin-bottom:12px">Your mistakes stay in the Mistake Notebook. Nothing was deleted.</div>';
+      Object.keys(state.by).forEach(function (kk) {
+        var v = state.by[kk]; h += '<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-top:1px solid ' + LINE + '"><span>' + esc(kk) + '</span><span style="font-weight:800;color:' + (v[0] === v[1] ? GREEN : RED) + '">' + v[0] + ' / ' + v[1] + '</span></div>';
+      });
+      h += '<button id="zc-again" style="width:100%;margin-top:14px;padding:12px;border-radius:13px;border:none;background:' + GREEN + ';color:#04140B;font-weight:800;font-size:14px">Practice again</button><button id="zc-radar" style="width:100%;margin-top:9px;padding:12px;border-radius:13px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-weight:700;font-size:14px">Back to Mistake Radar</button>';
+      body.innerHTML = card(h);
+      document.getElementById('zc-again').onclick = function () { drill(); };
+      document.getElementById('zc-radar').onclick = function () { location.hash = '#/coach'; };
+    }
+    show();
+  }
+
+  /* ---------- routing + entry cards ---------- */
+  function route() {
+    var h = location.hash || '';
+    if (h === '#/coach') radar();
+    else if (h === '#/coach/drill') drill();
+    else if (root) close();
+  }
+  function entryCard() {
+    var h = location.hash || '';
+    if (document.getElementById('zc-entry')) return;
+    var n = 0; try { n = collect().length; } catch (e) {}
+    var c = el('a', 'display:block;text-decoration:none;color:' + TXT + ';background:' + CARD + ';border:1px solid ' + GREEN + ';border-radius:18px;padding:14px 16px;margin:0 0 12px', '<div style="font-size:15px;font-weight:800;color:' + GREEN + '">Zun Coach &rsaquo;</div><div style="font-size:12.5px;color:' + DIM + ';margin-top:3px;line-height:1.5">' + (n ? 'See your top repeated mistakes and practice them (' + n + ' recorded).' : 'See your repeated mistakes once you have some recorded.') + '</div>');
+    c.id = 'zc-entry'; c.href = '#/coach';
+    if (h === '#/notebook') {
+      var r = document.getElementById('pz-root'); if (!r || !r.children[1]) return;
+      r.children[1].insertBefore(c, r.children[1].firstChild);
+    } else if (h === '#/mistakes') {
+      var w = document.querySelector('.zg-wrap'); if (!w || w.offsetParent === null) return;
+      w.insertBefore(c, w.children[1] || null);
+    }
+  }
+  window.addEventListener('hashchange', function () { route(); setTimeout(entryCard, 150); });
+  var _lh = null;
+  setInterval(function () {
+    if (location.hash !== _lh) { _lh = location.hash; route(); }
+    var h = location.hash;
+    if (h === '#/notebook' || h === '#/mistakes') entryCard();
+  }, 300);
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(route, 700); });
+  setTimeout(route, 900);
+})();
