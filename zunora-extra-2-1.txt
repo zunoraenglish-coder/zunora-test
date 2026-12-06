@@ -1,0 +1,351 @@
+window.ZUNORA_EXAM_BANK = {
+a1: [
+{q:"She has two ___.",o:["child","childs","children","childrens"],a:2},
+{q:"___ name is Omar.",o:["He","His","Him","He's"],a:1},
+{q:"We live ___ Cairo.",o:["on","at","in","to"],a:2},
+{q:"I ___ born in 1999.",o:["am","was","were","did"],a:1},
+{q:"I go to work ___ bus.",o:["on","by","in","with"],a:1},
+{q:"He ___ like spicy food.",o:["don't","doesn't","isn't","not"],a:1},
+{q:"My birthday is ___ July.",o:["on","at","in","by"],a:2},
+{q:"___ old is your brother?",o:["What","How","Who","Which"],a:1},
+{q:"___ is your name? - Menna.",o:["Who","Where","What","When"],a:2},
+{q:"___ your hands before dinner.",o:["Wash","Washes","Washing","To wash"],a:0},
+{q:"These shoes ___ very expensive.",o:["is","am","are","be"],a:2},
+{q:"Listen! Someone ___ at the door.",o:["knocks","is knocking","knock","knocking"],a:1},
+{q:"I need some ___ about the course.",o:["informations","information","an information","informationses"],a:1},
+{q:"A: ___ is this bag? B: It's mine.",o:["Who","Whose","Who's","Whom"],a:1},
+{q:"I usually ___ up at seven o'clock.",o:["get","gets","getting","am get"],a:0},
+{q:"There ___ three books on the table.",o:["is","am","are","be"],a:2},
+{q:"The lesson starts ___ nine o'clock.",o:["in","on","at","to"],a:2},
+{q:"She ___ her homework every evening.",o:["do","does","doing","is do"],a:1},
+{q:"There aren't ___ eggs in the fridge.",o:["some","a","any","much"],a:2},
+{q:"My brother ___ football every Friday.",o:["play","plays","playing","is play"],a:1},
+{q:"She ___ a teacher at a language school.",o:["am","is","are","be"],a:1},
+{q:"This is the ___ restaurant in our city.",o:["good","better","best","most good"],a:2},
+{q:"My father ___ in a bank. He is a cashier.",o:["works","working","is work","work"],a:0},
+{q:"This is ___ apple, and that is ___ orange.",o:["a / a","an / an","an / a","a / an"],a:1},
+{q:"You ___ smoke in the hospital. It's forbidden.",o:["must","mustn't","don't must","haven't to"],a:1},
+{q:"Would you like ___ tea?",o:["any","some","a","many"],a:1},
+{q:"Cairo is ___ than Giza.",o:["big","bigger","biggest","more big"],a:1},
+{q:"I ___ swim when I was five.",o:["can","could","am able","may"],a:1},
+{q:"___ do you live? - In Damanhur.",o:["What","Where","Who","Why"],a:1},
+{q:"She ___ breakfast at the moment.",o:["has","is having","have","having"],a:1},
+{q:"___ you like coffee? - Yes, I do.",o:["Does","Do","Are","Is"],a:1},
+{q:"They ___ at home yesterday evening.",o:["was","were","are","did"],a:1},
+{q:"I have ___ interesting book for you.",o:["a","an","the","some"],a:1},
+{q:"How ___ water do you drink every day?",o:["many","much","a lot","lots"],a:1},
+{q:"We ___ visit our grandmother tomorrow.",o:["going to","are going","are going to","will to"],a:2},
+{q:"How many ___ are there in your family?",o:["person","persons","people","peoples"],a:2},
+{q:"Please ___ quiet. The baby is sleeping.",o:["are","is","be","being"],a:2},
+{q:"My sister is ___ than me. She's only ten.",o:["young","younger","youngest","more young"],a:1},
+{q:"He ___ TV right now, so he can't answer the phone.",o:["watches","is watching","watch","watching"],a:1},
+{q:"I don't understand this word. Can you ___ it, please?",o:["repeat","repeats","repeating","repeated"],a:0}
+],
+a2: [
+{q:"You like tea, ___?",o:["don't you","do you","aren't you","won't you"],a:0},
+{q:"He drives very ___.",o:["careful","carefully","careless","caring"],a:1},
+{q:"I want ___ a new phone.",o:["buy","buying","to buy","bought"],a:2},
+{q:"He decided ___ the job.",o:["accept","accepting","to accept","accepted"],a:2},
+{q:"She enjoys ___ to music.",o:["listen","listening","to listen","listened"],a:1},
+{q:"She ___ TV when I arrived.",o:["has watched","was watching","is watching","watch"],a:1},
+{q:"She is afraid ___ spiders.",o:["from","of","with","by"],a:1},
+{q:"Have you ___ been to Luxor?",o:["never","ever","yet","already"],a:1},
+{q:"If it rains, we ___ at home.",o:["stay","will stay","would stay","stayed"],a:1},
+{q:"I have known her ___ ten years.",o:["since","for","from","during"],a:1},
+{q:"This is ___ film I have ever seen.",o:["the most boring","the boringest","most boring","the more boring"],a:0},
+{q:"I'm looking forward ___ you again.",o:["to see","to seeing","for seeing","see"],a:1},
+{q:"That's the man ___ lives next door.",o:["which","who","where","whose"],a:1},
+{q:"He isn't tall ___ to reach the shelf.",o:["too","enough","very","so"],a:1},
+{q:"You ___ wear a seat belt. It's the law.",o:["must","should to","have","must to"],a:0},
+{q:"Look at those black clouds! It ___ rain.",o:["rained","is going to","rains","would"],a:1},
+{q:"You look tired. You ___ go to bed early.",o:["mustn't","should","couldn't","would"],a:1},
+{q:"This is the restaurant ___ we had dinner.",o:["who","which","where","that where"],a:2},
+{q:"We arrived ___ the airport two hours early.",o:["to","in","at","on"],a:2},
+{q:"I ___ my homework before my mother came back.",o:["finished","had finished","have finished","finish"],a:1},
+{q:"We ___ hurry. The train leaves in five minutes.",o:["should","have to","must to","ought"],a:1},
+{q:"He ___ to play the piano very well, but he forgot how.",o:["use","used","is used","was use"],a:1},
+{q:"She can swim, ___?",o:["can she","can't she","does she","isn't she"],a:1},
+{q:"We haven't eaten ___ yet.",o:["already","just","anything","something"],a:2},
+{q:"My car is ___ than yours.",o:["fast","faster","fastest","more fast"],a:1},
+{q:"Can I ___ your pen for a minute?",o:["lend","borrow","give","borrowed"],a:1},
+{q:"___ the rain, we went for a walk.",o:["Although","Despite of","In spite","Despite"],a:3},
+{q:"Could you ___ me your pen, please?",o:["borrow","lend","hire","rent"],a:1},
+{q:"I didn't go out ___ it was raining.",o:["so","but","because","although"],a:2},
+{q:"How long does it ___ to get to work?",o:["take","spend","last","need"],a:0},
+{q:"The bag is ___ heavy for me to carry.",o:["too","enough","very","so"],a:0},
+{q:"It was raining, ___ we stayed at home.",o:["because","so","but","although"],a:1},
+{q:"I was cooking dinner ___ the phone rang.",o:["when","during","despite","as soon"],a:0},
+{q:"It ___ rain tomorrow, so take an umbrella.",o:["will","is","going","would"],a:0},
+{q:"___ I was walking home, it started to rain.",o:["When","While","During","Until"],a:1},
+{q:"I have ___ finished my homework, so I can go out.",o:["yet","ever","just","since"],a:2},
+{q:"I ___ my keys yesterday and I still can't find them.",o:["lose","losed","lost","am losing"],a:2},
+{q:"I ___ see him at the party tonight. We arranged it yesterday.",o:["will","am going to","am seeing","see"],a:2},
+{q:"They have lived here ___ 2015.",o:["for","since","from","at"],a:1},
+{q:"He is interested ___ learning English.",o:["on","at","in","for"],a:2}
+],
+b1: [
+{q:"I asked her ___.",o:["where does she live","where she lives","where she does live","where is she living"],a:1},
+{q:"I'm used ___ up early.",o:["to get","to getting","get","getting"],a:1},
+{q:"It's time we ___ home.",o:["go","went","are going","will go"],a:1},
+{q:"The bridge ___ in 1960.",o:["built","was built","is built","has built"],a:1},
+{q:"He said that he ___ tired.",o:["is","was","has been","will be"],a:1},
+{q:"You ___ be rich to be happy.",o:["mustn't","don't have to","shouldn't","can't"],a:1},
+{q:"He avoided ___ her question.",o:["answer","to answer","answering","answered"],a:2},
+{q:"I don't mind ___ the dishes.",o:["wash","to wash","washing","washed"],a:2},
+{q:"I'd rather ___ at home tonight.",o:["stay","to stay","staying","stayed"],a:0},
+{q:"She's tired because she ___ all day.",o:["works","has been working","is working","worked"],a:1},
+{q:"He ___ be at home; the lights are on.",o:["must","can't","shouldn't","wouldn't"],a:0},
+{q:"By the time we arrived, the match ___.",o:["started","has started","had started","starts"],a:2},
+{q:"If she studies hard, she ___ the exam.",o:["passes","will pass","would pass","passed"],a:1},
+{q:"I ___ TV when the electricity went off.",o:["watched","had watched","was watching","watch"],a:2},
+{q:"She suggested ___ to the new restaurant.",o:["to go","going","go","went"],a:1},
+{q:"If you heat water to 100 degrees, it ___.",o:["boils","will boil","would boil","boiled"],a:0},
+{q:"___ being tired, she finished the report.",o:["Although","Despite","However","Because"],a:1},
+{q:"The sooner we start, the ___ we'll finish.",o:["soon","sooner","soonest","more soon"],a:1},
+{q:"She's the woman ___ son won the competition.",o:["who","that","whose","which"],a:2},
+{q:"You'd better ___ the doctor about that cough.",o:["see","to see","seeing","saw"],a:0},
+{q:"He is ___ a kind person that everyone likes him.",o:["so","such","too","enough"],a:1},
+{q:"Neither the students ___ the teacher knew the answer.",o:["or","and","nor","but"],a:2},
+{q:"That ___ be Sara at the door; she's on holiday in Greece.",o:["mustn't","can't","might not","shouldn't"],a:1},
+{q:"The letter ___ yesterday.",o:["sent","was sent","is sent","sends"],a:1},
+{q:"Can you tell me where ___?",o:["is the station","the station is","does the station","the station"],a:1},
+{q:"We ___ the film last night.",o:["have seen","saw","see","had seen"],a:1},
+{q:"I wish I ___ more free time.",o:["have","had","would have","will have"],a:1},
+{q:"English ___ in many countries.",o:["speaks","is spoken","is speaking","spoke"],a:1},
+{q:"I ___ this book three times already.",o:["read","have read","am reading","was reading"],a:1},
+{q:"She told me she ___ the movie already.",o:["saw","has seen","had seen","sees"],a:2},
+{q:"She ___ in Cairo since she was a child.",o:["lives","is living","has lived","lived"],a:2},
+{q:"If I ___ enough money, I would buy a car.",o:["have","had","will have","would have"],a:1},
+{q:"I ___ my breakfast, so I'm not hungry now.",o:["already had","have already had","had already","am having"],a:1},
+{q:"It was ___ a boring film that I fell asleep.",o:["so","such","too","very"],a:1},
+{q:"The test was ___ difficult that nobody passed.",o:["so","such","too","very"],a:0},
+{q:"My phone, ___ I bought last year, is already broken.",o:["that","which","what","who"],a:1},
+{q:"I used to ___ a lot of coffee, but now I prefer tea.",o:["drink","drinking","drank","drunk"],a:0},
+{q:"He ___ for the company for five years before he left.",o:["worked","had worked","has worked","works"],a:1},
+{q:"The man ___ car was stolen reported it to the police.",o:["who","which","whose","whom"],a:2},
+{q:"\"I will call you tomorrow,\" he said. He said he ___ me the next day.",o:["will call","would call","calls","is calling"],a:1}
+],
+b2: [
+{q:"If the trial produces the results we expect, we ___ the pilot next term.",o:["would extend","extended","have extended","will extend"],a:3},
+{q:"The report ___ by the committee before it was circulated.",o:["was approved","has approved","approves","is approving"],a:0},
+{q:"She said she ___ the figures the day before.",o:["was checking","had checked","has checked","checks"],a:1},
+{q:"The delay ___ have been caused by the missing form; nothing else changed.",o:["should","would","must","can"],a:2},
+{q:"The team ___ working on the draft since Monday.",o:["have being","is been","was being","has been"],a:3},
+{q:"This is the report ___ findings the board questioned.",o:["whose","which","that","of which"],a:0},
+{q:"If I ___ about the deadline, I would have submitted the form earlier.",o:["would know","had known","knew","have known"],a:1},
+{q:"The figures need ___ before the meeting starts.",o:["checked","check","checking","to check"],a:2},
+{q:"The new policy will ___ effect next month.",o:["make","do","put","take"],a:3},
+{q:"We are looking forward to ___ from you.",o:["hearing","hear","heard","be hearing"],a:0},
+{q:"The results ___ that the training may improve retention.",o:["has suggested","suggest","suggests","is suggesting"],a:1},
+{q:"The evidence is not strong ___ to support a national rollout.",o:["so","very","enough","too"],a:2},
+{q:"___ the cost, the proposal has clear benefits for new users.",o:["Although","However","Whereas","Despite"],a:3},
+{q:"The team revised the plan ___ the budget was approved.",o:["once","until","unless","despite"],a:0},
+{q:"The survey was designed ___ measure satisfaction, not retention.",o:["that","to","for","so"],a:1},
+{q:"We will extend the trial ___ that the workload stays manageable.",o:["despite","whereas","provided","unless"],a:2},
+{q:"The manager asked us ___ the figures again.",o:["checking","check","that check","to check"],a:3},
+{q:"The proposal, ___ was submitted in March, is still under review.",o:["which","that","who","whose"],a:0},
+{q:"It is ___ that the sample was too small to generalise.",o:["acknowledgement","acknowledged","acknowledging","acknowledge"],a:1},
+{q:"The findings ___ with earlier research on the same question.",o:["consistently","consistency","are consistent","is consistent"],a:2},
+{q:"The cost of the upgrade ___ the savings it produces.",o:["outweigh","outweighed by","outweighing","outweighs"],a:3},
+{q:"The team ___ the deadline because the data arrived late.",o:["missed","lost","failed","dropped"],a:0},
+{q:"Her objection was ___ and deserved a direct answer.",o:["relate","relevant","relevantly","relevance"],a:1},
+{q:"The committee ___ making a decision until the figures were verified.",o:["delayed to","put","postponed","postponed to"],a:2},
+{q:"The guide explains ___ to raise a concern without blaming anyone.",o:["what","which","that","how"],a:3},
+{q:"Only after the audit ___ the scale of the problem.",o:["did we see","we saw","we did see","saw we"],a:0},
+{q:"The report was written ___ a clear recommendation in mind.",o:["on","with","by","for"],a:1},
+{q:"They agreed to ___ the meeting to next week.",o:["postponed","be postpone","postpone","postponing"],a:2},
+{q:"The data ___ collected over three months last year.",o:["was","has","is","were"],a:3},
+{q:"This approach is ___ to the one we rejected, so expect the same problems.",o:["similar","similarly","similarity","same"],a:0},
+{q:"The trial reduced errors in one clinic, and the authors call the result \"encouraging\". What does that word show about their claim?",o:["They measured every clinic","They see a positive sign, not a proof","They claim a proven result","They reject the finding"],a:1},
+{q:"\"The figures suggest a link, though the sample was small.\" What does \"suggest\" do in this sentence?",o:["It rejects the figures","It hides the sample size","It marks a careful claim, not a proof","It states a proven cause"],a:2},
+{q:"\"We will extend the trial provided that staffing allows.\" What does the sentence make the extension depend on?",o:["A decision already taken","The cost of the trial","A larger sample","A condition about staffing"],a:3},
+{q:"\"Participation is free; it requires four sessions and written feedback.\" What is the second half doing?",o:["Making the real conditions visible","Hiding the conditions","Repeating the price","Offering a discount"],a:0},
+{q:"\"The proposal is ambitious but underfunded.\" Which word carries the objection?",o:["but","underfunded","ambitious","proposal"],a:1},
+{q:"\"The manager delegated the review, not the approval.\" What does the sentence limit?",o:["Who wrote the review","Where the review happens","What the person may decide","How long the review takes"],a:2},
+{q:"\"Sales rose after the campaign, so the campaign worked.\" What is missing from this reasoning?",o:["A larger number of sales","A shorter campaign","A second campaign","A comparison that rules out other causes"],a:3},
+{q:"\"The summary preserves the limitation rather than smoothing it out.\" What does the writer approve of?",o:["Keeping the limit visible","Removing the limit","Shortening the summary","Changing the finding"],a:0},
+{q:"\"I would support a limited pilot, not a national launch.\" What is the speaker's position?",o:["No opinion on the plan","Conditional support for a smaller step","Full support for a launch","Refusal of any trial"],a:1},
+{q:"\"The report notes that attendance improved; it does not claim that teaching improved.\" What does the second clause prevent?",o:["A longer report","A second measurement","A conclusion the evidence cannot support","Any mention of attendance"],a:2}
+],
+c1: [
+{q:"Not until the findings were replicated ___ to revise the guidance.",o:["did the committee agree","the committee agreed","agreed the committee","the committee did agree"],a:0},
+{q:"So convincing ___ that the panel approved the proposal without further review.",o:["did the argument be","the argument had been","was the argument","the argument was"],a:2},
+{q:"___ the reviewers' concerns, the paper was accepted without a single revision.",o:["Although","However","Whereas","Despite"],a:3},
+{q:"It was only when the sample was doubled ___ the effect disappeared.",o:["then","that","when","which"],a:1},
+{q:"Were the funding to be withdrawn, the programme ___ within a year.",o:["would collapse","will collapse","collapsed","has collapsed"],a:0},
+{q:"The claim, ___ carefully it is hedged, still overstates the evidence.",o:["whenever","whichever","however","whatever"],a:2},
+{q:"Such was the scale of the error ___ the report had to be withdrawn.",o:["which","as","so","that"],a:3},
+{q:"Under no circumstances ___ access to the raw data be granted without consent.",o:["will","should","should be","must be"],a:1},
+{q:"The ___ of the findings depends on how the sample was chosen.",o:["generalisability","generalising","general","generally"],a:0},
+{q:"The authors are careful to ___ the claim to the population they studied.",o:["retain","reduce","restrict","restrain"],a:2},
+{q:"There is little ___ that the intervention altered the outcome.",o:["evidences","evident","evidently","evidence"],a:3},
+{q:"The committee stopped ___ of the proposal once the cost was queried.",o:["shorts","short","shortly","shorten"],a:1},
+{q:"The results are ___ with the hypothesis, though they are not conclusive.",o:["consistent","consistently","consistency","consist"],a:0},
+{q:"The report ___ the rise in applications to better marketing.",o:["distributes","subscribes","attributes","contributes"],a:2},
+{q:"Any ___ from the agreed method must be recorded in the notes.",o:["deviate","deviating","deviated","deviation"],a:3},
+{q:"The two accounts are not mutually ___; both can be true at once.",o:["exclusion","exclusive","excluding","excluded"],a:1},
+{q:"The evidence is suggestive ___ hardly decisive.",o:["but","although","despite","whereas"],a:0},
+{q:"___ the survey response rate was low, the authors treat the figures as representative.",o:["Provided that","In order that","Given that","Even so"],a:2},
+{q:"The paper argues that access matters; ___, it does not show how much.",o:["therefore","moreover","meanwhile","however"],a:3},
+{q:"The findings hold ___ the conditions of the original study are reproduced.",o:["even if","insofar as","in order to","as though"],a:1},
+{q:"The author ___ that the reform caused the improvement, though the design cannot show it.",o:["implies","infers","deduces","concludes"],a:0},
+{q:"The reviewer's objection ___ the strength of the claim, not its direction.",o:["concerned","concern","concerns","concerning"],a:2},
+{q:"The summary is faithful ___ the original argument, if slightly compressed.",o:["with","of","for","to"],a:3},
+{q:"The claim is ___ with the data but goes beyond what they can prove.",o:["compelling","compatible","comparative","comparable"],a:1},
+{q:"The report's ___ rests on a single uncontrolled comparison.",o:["persuasiveness","persuasive","persuade","persuasively"],a:0},
+{q:"A ___ conclusion would acknowledge the limits of the design.",o:["defendant","defence","defensible","defensive"],a:2},
+{q:"The authors ___ the limitation rather than hiding it.",o:["acknowledging","acknowledged","acknowledgement","acknowledge"],a:3},
+{q:"The argument ___ down to a single questionable assumption.",o:["melts","boils","cooks","burns"],a:1},
+{q:"The findings were ___ by a second, independent team.",o:["corroborated","collaborated","correlated","cooperated"],a:0},
+{q:"The proposal is ___, given the resources available this year.",o:["unworked","unworkably","unworkable","unworking"],a:2},
+{q:"\"The data are suggestive, not conclusive.\" What does the writer refuse to do?",o:["Report any data","State a direction","Use evidence","Claim a settled result"],a:3},
+{q:"\"While the sample is small, the effect is consistent across both sites.\" What is the writer doing?",o:["Changing the subject","Conceding a limit while defending the finding","Rejecting the finding","Hiding the sample size"],a:1},
+{q:"\"Correlation here is not causation, but it is not nothing either.\" What is the writer's position?",o:["The link is real but unproven as a cause","The link proves a cause","The link is worthless","The link was never measured"],a:0},
+{q:"\"The authors report an association and stop there.\" What does the sentence praise?",o:["Their choice of sample","Their use of statistics","Their restraint in claiming","Their refusal to publish"],a:2},
+{q:"\"A cost of this kind is not material to the decision.\" What is being claimed?",o:["The cost is unknown","The cost is too high","The cost was already paid","The cost should not change the choice"],a:3},
+{q:"\"We recommend a staged rollout, not because the evidence is weak, but because capacity is limited.\" Why a staged rollout?",o:["A lack of interest","Capacity, not the strength of the evidence","Weak evidence","A legal requirement"],a:1},
+{q:"\"The finding survived replication, though the effect was smaller.\" What does the sentence establish?",o:["The direction held while the size shrank","The effect grew","The finding failed","The study was never repeated"],a:0},
+{q:"\"The summary preserves the dissent rather than tidying it away.\" What does the writer value?",o:["A shorter document","A unanimous conclusion","Honest reporting of disagreement","A cleaner summary"],a:2},
+{q:"\"The measure is reliable; whether it measures the right thing is another question.\" What distinction is made?",o:["Cost versus benefit","Speed versus accuracy","Theory versus practice","Consistency versus validity"],a:3},
+{q:"\"Nothing in the data rules out the alternative explanation.\" What follows for the conclusion?",o:["The conclusion is proven","It cannot claim to have excluded that explanation","The explanation is proven","The data are irrelevant"],a:1}
+],
+};
+
+
+(function () {
+  var BG = '#050B08', CARD = '#0B1512', LINE = 'rgba(74,222,128,.28)', TXT = '#EAF7EF', DIM = '#A7C4B4', GREEN = '#22C55E', ROSE = '#FB7185';
+  var LEVELS = { a1: 'A1', a2: 'A2', b1: 'B1', b2: 'B2', c1: 'C1' };
+  var PASS = 70;
+  var root = null, state = null;
+  function el(t, css, html) { var d = document.createElement(t); if (css) d.style.cssText = css; if (html != null) d.innerHTML = html; return d; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function unmount() { if (root && root.parentNode) root.parentNode.removeChild(root); root = null; }
+  function close() { unmount(); state = null; }
+  function storeKey() {
+    var u = null;
+    try { u = JSON.parse(localStorage.getItem('zunora-local-profile') || 'null'); } catch (e) {}
+    return u && u.id ? 'english-sahla-cache-v2:' + u.id : 'english-sahla-guest-v2';
+  }
+  function readState() { try { return JSON.parse(localStorage.getItem(storeKey()) || '{}') || {}; } catch (e) { return {}; } }
+  function writeState(s) { try { localStorage.setItem(storeKey(), JSON.stringify(s)); } catch (e) {} }
+  function profileName() { try { var u = JSON.parse(localStorage.getItem('zunora-local-profile') || 'null'); return (u && u.name) || ''; } catch (e) { return ''; } }
+  function certNumber(cefr) { return 'ZE-' + cefr + '-' + (new Date()).getFullYear() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
+  function shell(title) {
+    unmount();
+    root = el('div', 'position:fixed;top:0;left:0;right:0;height:calc(100vh - 62px);z-index:2147482000;background:' + BG + ';color:' + TXT + ';overflow-y:auto;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;-webkit-overflow-scrolling:touch');
+    root.id = 'ex-exam';
+    var head = el('div', 'position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 14px 10px;background:' + BG + ';border-bottom:1px solid rgba(74,222,128,.12)');
+    var back = el('button', 'display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-size:18px', '&#8592;');
+    back.onclick = function () { close(); location.hash = '#/exams'; };
+    head.appendChild(back);
+    head.appendChild(el('div', 'font-size:17px;font-weight:800', esc(title)));
+    root.appendChild(head);
+    var body = el('div', 'padding:14px 14px 40px;max-width:520px;margin:0 auto');
+    root.appendChild(body);
+    document.body.appendChild(root);
+    return body;
+  }
+  function start(level) {
+    var bank = (window.ZUNORA_EXAM_BANK || {})[level];
+    if (!bank || !bank.length) return;
+    state = { level: level, qs: bank.slice(), i: 0, answers: [], picked: -1 };
+    render();
+  }
+  function render() {
+    var lv = LEVELS[state.level], q = state.qs[state.i], n = state.qs.length;
+    var body = shell(lv + ' final exam');
+    body.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:' + DIM + ';margin-bottom:8px"><div>Question ' + (state.i + 1) + ' of ' + n + '</div><div>Pass mark ' + Math.ceil(n * PASS / 100) + ' of ' + n + '</div></div>'
+      + '<div style="height:6px;border-radius:4px;background:rgba(255,255,255,.08);margin-bottom:16px;overflow:hidden"><div style="height:100%;width:' + Math.round(state.i / n * 100) + '%;background:' + GREEN + ';border-radius:4px"></div></div>'
+      + '<div style="background:' + CARD + ';border:1px solid ' + LINE + ';border-radius:18px;padding:18px 16px;margin-bottom:14px;font-size:16.5px;font-weight:700;line-height:1.55">' + esc(q.q) + '</div>';
+    state.picked = -1;
+    var opts = el('div', 'display:flex;flex-direction:column;gap:10px;margin-bottom:16px');
+    q.o.forEach(function (op, idx) {
+      var b = el('button', 'text-align:left;padding:14px 15px;border-radius:15px;border:1px solid ' + LINE + ';background:' + CARD + ';color:' + TXT + ';font-size:14.5px;font-weight:600;line-height:1.4', esc(op));
+      b.onclick = function () {
+        state.picked = idx;
+        var all = opts.querySelectorAll('button');
+        for (var k = 0; k < all.length; k++) { all[k].style.borderColor = LINE; all[k].style.background = CARD; }
+        b.style.borderColor = GREEN; b.style.background = 'rgba(34,197,94,.12)';
+        next.style.opacity = '1'; next.disabled = false;
+      };
+      opts.appendChild(b);
+    });
+    body.appendChild(opts);
+    var next = el('button', 'width:100%;padding:14px;border-radius:15px;border:0;background:' + GREEN + ';color:#04140B;font-size:15px;font-weight:800;opacity:.45', state.i + 1 === state.qs.length ? 'See my result' : 'Next question');
+    next.disabled = true;
+    next.onclick = function () {
+      if (state.picked < 0) return;
+      state.answers.push(state.picked);
+      state.i++;
+      if (state.i >= state.qs.length) finish(); else render();
+    };
+    body.appendChild(next);
+  }
+  function finish() {
+    var score = 0, n = state.qs.length;
+    for (var i = 0; i < n; i++) if (state.answers[i] === state.qs[i].a) score++;
+    var pct = Math.round(score / n * 100), passed = pct >= PASS;
+    var lvId = state.level, lv = LEVELS[lvId];
+    var st = readState();
+    var exams = st.exams || {};
+    var prev = exams[lvId] || {};
+    exams[lvId] = { passed: !!prev.passed || passed, best: Math.max(prev.best || 0, score), score: score, total: n, attempts: (prev.attempts || 0) + 1, at: Date.now() };
+    st.exams = exams;
+    var certs = st.certificates || {};
+    var firstPass = passed && !prev.passed;
+    if (firstPass && !certs[lvId]) {
+      certs[lvId] = { number: certNumber(lv), levelId: lvId, cefr: lv, name: profileName().slice(0, 80), score: score, total: n, at: Date.now() };
+    }
+    st.certificates = certs;
+    if (firstPass) st.xp = (st.xp || 0) + 100;
+    writeState(st);
+    var body = shell(lv + ' final exam');
+    body.innerHTML = '<div style="text-align:center;padding:26px 8px 8px">'
+      + '<div style="font-size:12px;letter-spacing:.1em;color:' + DIM + ';font-weight:800">' + (passed ? 'EXAM PASSED' : 'NOT THIS TIME') + '</div>'
+      + '<div style="font-size:52px;font-weight:800;color:' + (passed ? GREEN : ROSE) + ';margin:12px 0 2px">' + score + ' / ' + n + '</div>'
+      + '<div style="font-size:14px;color:' + DIM + ';margin-bottom:18px">' + pct + '% &middot; pass mark ' + Math.ceil(n * PASS / 100) + ' of ' + n + ' (' + PASS + '%)</div>'
+      + '<div style="background:' + CARD + ';border:1px solid ' + LINE + ';border-radius:18px;padding:16px;font-size:13.5px;line-height:1.65;color:' + TXT + ';margin-bottom:18px;text-align:left">'
+      + (passed ? 'Well done. You passed the ' + lv + ' final exam and earned your certificate.' : 'You need at least ' + Math.ceil(n * PASS / 100) + ' correct answers to pass. Review the lessons and try again.')
+      + '</div>'
+      + '<button id="ex-exam-go" style="width:100%;padding:14px;border-radius:15px;border:0;background:' + GREEN + ';color:#04140B;font-size:15px;font-weight:800;margin-bottom:10px">' + (passed ? 'View my certificate' : 'Try again') + '</button>'
+      + '<button id="ex-exam-back" style="width:100%;padding:13px;border-radius:15px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-size:14px;font-weight:700">Back to exams</button>'
+      + '</div>';
+    document.getElementById('ex-exam-go').onclick = function () {
+      if (passed) { location.hash = '#/certificate/' + lvId; setTimeout(function () { location.reload(); }, 350); }
+      else { start(lvId); }
+    };
+    document.getElementById('ex-exam-back').onclick = function () { close(); location.hash = '#/exams'; };
+  }
+  function levelOpen(lv) {
+    var map = null;
+    try { map = JSON.parse(localStorage.getItem('zunora-level-unlocks-v1') || 'null'); } catch (e) {}
+    if (map && typeof map === 'object' && typeof map[lv] !== 'undefined') return !!map[lv];
+    var p = window.ZUNORA_PROGRESS;
+    if (p && p.levelDone) return !!p.levelDone[lv];
+    return false;
+  }
+  function lockedPanel(lv) {
+    var body = shell(LEVELS[lv] + ' final exam');
+    body.innerHTML = '<div style="text-align:center;padding:30px 10px"><div style="font-size:40px">&#128274;</div><div style="font-size:17px;font-weight:800;margin-top:10px">This exam is locked</div><div style="font-size:13.5px;color:' + DIM + ';margin-top:8px;line-height:1.6">Finish every lesson in ' + LEVELS[lv] + ' to open its final exam. Open the level to see what is left.</div><button id="ex-locked-back" style="margin-top:18px;width:100%;padding:13px;border-radius:15px;border:1px solid ' + LINE + ';background:transparent;color:' + TXT + ';font-size:14px;font-weight:700">Back to exams</button></div>';
+    document.getElementById('ex-locked-back').onclick = function () { close(); location.hash = '#/exams'; };
+    var tries = 0, iv = setInterval(function () {
+      tries++;
+      if (levelOpen(lv)) { clearInterval(iv); if (location.hash.indexOf('/exam/' + lv) > -1) { state = null; if (root && root.parentNode) { root.parentNode.removeChild(root); root = null; } start(lv); } }
+      else if (tries > 30) clearInterval(iv);
+    }, 400);
+  }
+  function route() {
+    var h = location.hash || '';
+    var m = h.match(/^#\/exam\/(a1|a2|b1|b2|c1)$/);
+    if (m) {
+      if (!levelOpen(m[1])) { if (!root || !state || state.locked !== m[1]) { state = { level: m[1], locked: true }; lockedPanel(m[1]); } return; }
+      if (!root || (state && state.level !== m[1])) start(m[1]); else if (!state) start(m[1]);
+    }
+    else if (root) close();
+  }
+  window.addEventListener('hashchange', route);
+  var _lh = location.hash;
+  setInterval(function () { if (location.hash !== _lh) { _lh = location.hash; route(); } }, 200);
+})();
+
+
