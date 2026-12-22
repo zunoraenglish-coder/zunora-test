@@ -1,0 +1,41 @@
+name: Unzip app build
+
+on:
+  push:
+    paths:
+      - "zunora-app-*.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip the newest app build
+        run: |
+          set -eu
+          zipfile="$(ls -t zunora-app-*.zip | head -n 1)"
+          echo "Zip: $zipfile"
+          rm -rf /tmp/unz && mkdir -p /tmp/unz
+          unzip -o "$zipfile" -d /tmp/unz
+          html="$(find /tmp/unz -type f -name '*.html' | head -n 1)"
+          if [ -z "$html" ]; then echo "No .html inside $zipfile"; exit 1; fi
+          echo "Html: $html"
+          cp "$html" "./$(basename "$html")"
+          ls -l "./$(basename "$html")"
+
+      - name: Commit the page
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+          else
+            git commit -m "Add unzipped app page"
+            git push
+          fi
