@@ -15,20 +15,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip the newest app build
+      - name: Unzip the newest app build into the repo
         run: |
           set -eu
           zipfile="$(ls -t zunora-app-*.zip | head -n 1)"
           echo "Zip: $zipfile"
-          rm -rf /tmp/unz && mkdir -p /tmp/unz
-          unzip -o "$zipfile" -d /tmp/unz
-          html="$(find /tmp/unz -type f -name '*.html' | head -n 1)"
-          if [ -z "$html" ]; then echo "No .html inside $zipfile"; exit 1; fi
-          echo "Html: $html"
-          cp "$html" "./$(basename "$html")"
-          ls -l "./$(basename "$html")"
+          unzip -o "$zipfile" -d .
+          echo "--- pages ---"
+          ls -lt zunora-app-*.html | head -n 5
+          if [ -d books/audio ]; then
+            echo "--- audio files ---"
+            ls books/audio | wc -l
+            du -sh books/audio
+          fi
 
-      - name: Commit the page
+      - name: Commit the page and any audio
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -36,6 +37,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nothing to commit"
           else
-            git commit -m "Add unzipped app page"
+            git commit -m "Add app page and book audio"
             git push
           fi
