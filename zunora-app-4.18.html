@@ -3993,28 +3993,6 @@ window.__ZN_AUDIO={"w_about_uk_n.mp3":"data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0
     ov.sheet.querySelector("#z45later").onclick=function(){ setls(znSeen,"1"); sessionStorage.setItem("z45-skip","1"); ov.close(); };
   }
 
-  /* 5. continue where you stopped */
-  function trackStop(){
-    var h=location.hash||"";
-    if(h&&h!=="#/"&&h!==""&&h.indexOf("#/sounds")!==0){
-      setls("zunora45-last-stop",JSON.stringify({h:h,at:Date.now()}));
-    }
-  }
-  function continuePill(){
-    var raw=ls("zunora45-last-stop",""); if(!raw) return;
-    var cur=location.hash||"#/";
-    if(cur!=="#/"&&cur!==""){ var x=document.getElementById("z45pill"); if(x) x.remove(); return; }
-    if(document.getElementById("z45pill")) return;
-    var d; try{ d=JSON.parse(raw); }catch(e){ return; }
-    var host=document.querySelector("main")||document.querySelector("#root");
-    if(!host) return;
-    var b=el("button","z45-pill z45","\u25b6 Continue where you stopped");
-    b.id="z45pill";
-    b.style.cssText="position:static;left:auto;right:auto;bottom:auto;transform:none;margin:10px 16px 2px;display:flex;width:calc(100% - 32px);justify-content:center";
-    b.onclick=function(){ location.hash=d.h; };
-    host.insertBefore(b, host.firstChild);
-  }
-
   /* 6. minimal pairs game */
   var PAIRS=window.__ZN_PAIRS||[];
   function audioFor(w){
@@ -4270,7 +4248,7 @@ window.__ZN_AUDIO={"w_about_uk_n.mp3":"data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0
   /* boot loop */
   function tick(){
     try{ style(); }catch(e){}
-    try{ trackStop(); continuePill(); pairsButton(); extrasCard(); dictPill(); tutorVoice(); chatComposer(); profileAi(); reminderTick(); }catch(e){}
+    try{ pairsButton(); extrasCard(); dictPill(); tutorVoice(); chatComposer(); profileAi(); reminderTick(); }catch(e){}
   }
   setInterval(tick,1200);
   setTimeout(tick,1500);
